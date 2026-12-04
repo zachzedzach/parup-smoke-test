@@ -1,0 +1,91 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { JSDOM } = require('jsdom');
+
+const root = path.resolve(__dirname, '..');
+const script = fs.readFileSync(path.join(root, 'analytics-consent.js'), 'utf8');
+const privacyPage = fs.readFileSync(path.join(root, 'privacy.html'), 'utf8');
+const workflow = fs.readFileSync(path.join(root, '.github/workflows/pages.yml'), 'utf8');
+const html = `<!doctype html><html><head><title>The Fourth Club</title></head><body>
+  <footer><a id="privacy-choices" href="#privacy-choices">Privacy choices</a></footer>
+  <aside id="analytics-consent" hidden><h2 id="analytics-consent-title">Your choice on analytics</h2>
+    <p>Session replays are optional. <a href="privacy.html">Privacy details</a></p>
+    <button id="analytics-decline" type="button">Decline optional</button>
+    <button id="analytics-accept" type="button">Allow analytics</button>
+  </aside>
+</body></html>`;
+
+function makePage(url = 'https://www.thefourth.club/?utm_source=launch&email=person%40example.com#try-round', initialChoice = null) {
+  const dom = new JSDOM(html, { runScripts: 'outside-only', url });
+  const { window } = dom;
+  window.ROUNDFOLK_CONFIG = { googleAnalyticsId: 'G-TEST12345', clarityProjectId: 'test-project' };
+  if (initialChoice) window.localStorage.setItem('fourth_club_analytics_choice_v1', initialChoice);
+  window.eval(script);
+  return window;
+}
+
+function commands(dataLayer) {
+  return Array.from(dataLayer || [], command => Array.from(command));
+}
+
+// A first visit presents a real choice and does not contact analytics vendors.
+const fresh = makePage();
+assert.equal(fresh.document.getElementById('analytics-consent').hidden, false);
+assert.equal(fresh.FOURTH_CLUB_ANALYTICS_ALLOWED(), false);
+assert.equal(fresh.document.querySelectorAll('script[src*="googletagmanager.com"], script[src*="clarity.ms/tag"]').length, 0);
+assert.equal(fresh.localStorage.getItem('fourth_club_analytics_choice_v1'), null);
+
+// The page URL drops arbitrary query data and keeps only safe campaign tags.
+fresh.document.dispatchEvent(new fresh.Event('DOMContentLoaded'));
+assert.equal(fresh.location.search, '?utm_source=launch');
+assert.equal(fresh.location.hash, '#try-round');
+assert.equal(JSON.stringify(fresh.FOURTH_CLUB_CAMPAIGN_PARAMS), JSON.stringify({ utm_source: 'launch' }));
+
+// Accepting loads both services, starts GA with consent signals, and uses a clean URL.
+fresh.document.getElementById('analytics-accept').click();
+assert.equal(fresh.FOURTH_CLUB_ANALYTICS_ALLOWED(), true);
+assert.equal(fresh.localStorage.getItem('fourth_club_analytics_choice_v1'), 'granted');
+assert.equal(fresh.document.getElementById('analytics-consent').hidden, true);
+assert.equal(fresh.document.querySelectorAll('script[src*="googletagmanager.com/gtag/js"]').length, 1);
+assert.equal(fresh.document.querySelectorAll('script[src*="clarity.ms/tag/"]').length, 1);
+const gaCommands = commands(fresh.dataLayer);
+assert.equal(JSON.stringify(gaCommands.find(command => command[0] === 'consent' && command[1] === 'default')?.[2]), JSON.stringify({
+  analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+}));
+assert.equal(JSON.stringify(gaCommands.find(command => command[0] === 'consent' && command[1] === 'update')?.[2]), JSON.stringify({
+  analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+}));
+const pageView = gaCommands.find(command => command[0] === 'event' && command[1] === 'page_view');
+assert.equal(pageView?.[2]?.page_location, 'https://www.thefourth.club/?utm_source=launch');
+assert.equal(pageView?.[2]?.page_location.includes('person'), false);
+assert(fresh.clarity.q.some(command => command[0] === 'consentv2' && command[1]?.analytics_Storage === 'granted' && command[1]?.ad_Storage === 'denied'));
+
+// The footer preference link reopens the choice; declining revokes both services.
+fresh.document.getElementById('privacy-choices').click();
+assert.equal(fresh.document.getElementById('analytics-consent').hidden, false);
+fresh.document.getElementById('analytics-decline').click();
+assert.equal(fresh.FOURTH_CLUB_ANALYTICS_ALLOWED(), false);
+assert.equal(fresh.localStorage.getItem('fourth_club_analytics_choice_v1'), 'denied');
+const finalGaCommand = commands(fresh.dataLayer).filter(command => command[0] === 'consent' && command[1] === 'update').at(-1);
+assert.equal(finalGaCommand?.[2]?.analytics_storage, 'denied');
+assert(fresh.clarity.q.some(command => command[0] === 'consentv2' && command[1]?.analytics_Storage === 'denied' && command[1]?.ad_Storage === 'denied'));
+
+// Declined visitors keep the choice on later visits and the privacy page is published.
+const declined = makePage('https://www.thefourth.club/', 'denied');
+assert.equal(declined.document.getElementById('analytics-consent').hidden, true);
+assert.equal(declined.document.querySelectorAll('script[src*="googletagmanager.com"], script[src*="clarity.ms/tag"]').length, 0);
+const returning = makePage('https://www.thefourth.club/', 'granted');
+returning.document.dispatchEvent(new returning.Event('DOMContentLoaded'));
+assert.equal(returning.document.getElementById('analytics-consent').hidden, true);
+assert.equal(returning.FOURTH_CLUB_ANALYTICS_ALLOWED(), true);
+assert.equal(returning.document.querySelectorAll('script[src*="googletagmanager.com/gtag/js"], script[src*="clarity.ms/tag/"]').length, 2);
+assert(returning.clarity.q.some(command => command[0] === 'consentv2' && command[1]?.analytics_Storage === 'granted' && command[1]?.ad_Storage === 'denied'));
+assert.match(privacyPage, /session replays/i);
+assert.match(privacyPage, /hello@thefourth\.club/i);
+assert.match(workflow, /cp index\.html privacy\.html styles\.css analytics-consent\.js/);
+
+fresh.close();
+declined.close();
+returning.close();
+console.log('Analytics consent checks passed.');

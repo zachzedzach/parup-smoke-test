@@ -19,15 +19,16 @@
     <link rel="apple-touch-icon" href="assets/the-fourth-club-icon.png?v=pink-driver-1" />
     <link rel="manifest" href="manifest.webmanifest" />
     <script>const homeScreenQuery = new URLSearchParams(location.search).get('homescreen') === '1'; const homeScreenApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; const desktopBrowser = window.matchMedia('(min-width: 761px) and (pointer: fine)').matches; if (homeScreenQuery && desktopBrowser) {const mainSite = new URL(location.href); mainSite.searchParams.delete('homescreen'); location.replace(mainSite.href);} else if (homeScreenQuery || homeScreenApp) {document.documentElement.classList.add('homescreen-mode'); document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff');}</script>
-    <link rel="stylesheet" href="styles.css?v=20261121-preview-cta-2" />
-    <script>window.ROUNDFOLK_CONFIG = {signupEndpoint: "https://script.google.com/macros/s/AKfycby7quWkhnUAJnJDmQbFf33dpvyzOOA3hXtw12kF8GESqXJePoZgXYjzuu_o6s-jux-5/exec", googleAnalyticsId: "", clarityProjectId: "zdm3rkdrtx", supabaseUrl: "https://tizfwtfdzryauifsqxxq.supabase.co", supabaseKey: "sb_publishable_Uj5qlntFLM83TMb8KP2nPw_9vik7pW_"};</script>
+    <link rel="stylesheet" href="styles.css?v=20261203-analytics-events-2" />
+    <script>window.ROUNDFOLK_CONFIG = {signupEndpoint: "https://script.google.com/macros/s/AKfycby7quWkhnUAJnJDmQbFf33dpvyzOOA3hXtw12kF8GESqXJePoZgXYjzuu_o6s-jux-5/exec", googleAnalyticsId: "G-P3Q9G7GEKH", clarityProjectId: "znn333mh2m", supabaseUrl: "https://tizfwtfdzryauifsqxxq.supabase.co", supabaseKey: "sb_publishable_Uj5qlntFLM83TMb8KP2nPw_9vik7pW_"};</script>
     <script defer src="assets/allo-wave.js?v=6"></script>
-    <script defer src="site.js?v=20261121-rotating-golf-photos-1"></script>
+    <script defer src="analytics-consent.js?v=20261203-3"></script>
+    <script defer src="site.js?v=20261203-analytics-events-3"></script>
     <script defer src="slides-launch.js?v=20261201-key-launch-1"></script>
     <script defer src="assets/utah-courses.js?v=2"></script>
     <script defer src="assets/course-booking-links.js?v=4"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-    <script defer src="assets/homescreen.js?v=109"></script>
+    <script defer src="assets/homescreen.js?v=110"></script>
     <link rel="stylesheet" href="assets/homescreen.css?v=86" />
   </head>
   <body>
@@ -78,7 +79,18 @@
       </section>
     </main>
 
-    <footer class="site-footer"><a class="wordmark" href="#top" aria-label="The Fourth Club home"><span class="brand-ball" aria-hidden="true"><img src="assets/the-fourth-club-icon.png?v=pink-driver-1" alt=""></span><span>the fourth club</span></a><nav aria-label="Footer navigation"><a href="#try-round">Try a round</a><a href="#download">Get the app</a></nav><a href="#top">Back to top</a></footer>
+    <footer class="site-footer"><a class="wordmark" href="#top" aria-label="The Fourth Club home"><span class="brand-ball" aria-hidden="true"><img src="assets/the-fourth-club-icon.png?v=pink-driver-1" alt=""></span><span>the fourth club</span></a><nav aria-label="Footer navigation"><a href="#try-round">Try a round</a><a href="#download">Get the app</a><a href="privacy.html">Privacy</a><a href="#privacy-choices" id="privacy-choices">Privacy choices</a></nav><a href="#top">Back to top</a></footer>
+
+    <aside class="analytics-consent" id="analytics-consent" aria-labelledby="analytics-consent-title" hidden>
+      <div class="analytics-consent-copy">
+        <h2 id="analytics-consent-title">Your choice on analytics</h2>
+        <p>We use Google Analytics and Microsoft Clarity to understand visits and improve the site. Clarity can record clicks, scrolling, and page replays. Signup forms and the app preview are masked. Analytics stays off unless you allow it; the site and signup still work if you decline. <a href="privacy.html">Read the privacy details</a>.</p>
+      </div>
+      <div class="analytics-consent-actions">
+        <button class="analytics-consent-decline" id="analytics-decline" type="button">Decline optional</button>
+        <button class="analytics-consent-accept" id="analytics-accept" type="button">Allow analytics</button>
+      </div>
+    </aside>
 
     <dialog class="store-gate" id="store-gate" aria-labelledby="store-gate-title">
       <button class="gate-close" type="button" aria-label="Close">×</button>

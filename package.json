@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "The Fourth Club smoke-test site",
   "scripts": {
-    "test": "node tests/homescreen-stress.cjs"
+    "test": "node tests/homescreen-stress.cjs && node tests/analytics-consent.cjs"
   },
   "license": "UNLICENSED",
   "type": "commonjs",

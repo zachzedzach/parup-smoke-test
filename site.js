@@ -159,11 +159,7 @@
   const olderCtaClickedKey = 'roundfolk_download_cta_clicked';
   const legacyCtaClickedKey = 'parup_download_cta_clicked';
   const storePlatformKey = 'roundfolk_store_badge_platform_clicked';
-  const campaignParams = ['utm_source', 'utm_medium', 'utm_campaign'].reduce((params, key) => {
-    const value = new URLSearchParams(window.location.search).get(key);
-    if (value) params[key] = value.slice(0, 80);
-    return params;
-  }, {});
+  const campaignParams = window.FOURTH_CLUB_CAMPAIGN_PARAMS || {};
   const viewedSections = new Set();
   const sentScrollDepths = new Set();
   let visibleSeconds = 0;
@@ -174,24 +170,25 @@
   }
 
   function track(name, details = {}) {
-    const params = { method: 'The Fourth Club smoke test', early_access_cta_clicked: sessionStorage.getItem(ctaClickedKey) === 'yes' || sessionStorage.getItem(olderCtaClickedKey) === 'yes' || sessionStorage.getItem(legacyCtaClickedKey) === 'yes', ...details, ...campaignParams };
-    if (typeof window.gtag === 'function') window.gtag('event', name, params);
+    if (typeof window.FOURTH_CLUB_ANALYTICS_ALLOWED === 'function' && !window.FOURTH_CLUB_ANALYTICS_ALLOWED()) return;
+    const gaEvents = {
+      roundfolk_preview_get_app_clicked: ['launch_cta_click', { button_placement: 'interactive_preview', content_type: 'launch_cta' }],
+      roundfolk_store_badge_clicked: ['launch_cta_click', { button_placement: 'store_badge', content_type: 'launch_cta', store_platform: details.store_platform || 'unknown' }],
+      roundfolk_store_gate_shown: ['launch_gate_shown', { button_placement: details.store_platform || details.source || 'store_gate' }],
+      roundfolk_early_access_cta_clicked: ['launch_cta_click', { button_placement: 'early_access', content_type: 'launch_cta' }],
+      roundfolk_signup_started: ['launch_signup_start', { form_location: 'launch_dialog' }],
+      roundfolk_signup_completed: ['generate_lead', { form_location: 'launch_dialog', method: 'email' }],
+      roundfolk_signup_duplicate: ['launch_signup_duplicate', {}],
+      roundfolk_signup_failed: ['launch_signup_failed', {}],
+      roundfolk_section_viewed: ['section_view', { section_id: details.section_id || '' }],
+      roundfolk_scroll_depth: ['scroll_depth', { percent_scrolled: details.percent || 0 }],
+      roundfolk_visible_time: ['engaged_time', { seconds_visible: details.seconds || 0 }],
+    };
+    if (typeof window.gtag === 'function') {
+      const [eventName, eventParams] = gaEvents[name] || [name, {}];
+      window.gtag('event', eventName, { ...eventParams, ...campaignParams });
+    }
     if (typeof window.clarity === 'function') window.clarity('event', name);
-  }
-
-  if (config.googleAnalyticsId) {
-    const ga = document.createElement('script');
-    ga.async = true;
-    ga.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(config.googleAnalyticsId)}`;
-    document.head.appendChild(ga);
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function(){ window.dataLayer.push(arguments); };
-    window.gtag('js', new Date());
-    window.gtag('config', config.googleAnalyticsId);
-  }
-  if (config.clarityProjectId) {
-    (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, 'clarity', 'script', config.clarityProjectId);
-    Object.entries(campaignParams).forEach(([key, value]) => window.clarity('set', key, value));
   }
 
   const storeGate = document.getElementById('store-gate');

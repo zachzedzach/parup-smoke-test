@@ -24,8 +24,8 @@ Run `npm ci` followed by `npm test` to exercise the interactive app flow. GitHub
 - Publishing mode: GitHub Pages `build_type=workflow`, using the allowlisted `.github/workflows/pages.yml`. Do not switch back to branch-root publishing; that starts a competing build and may publish internal project files.
 - Signup endpoint: Google Apps Script web app, configured in `index.html` so the form does not depend on a separate config script being loaded.
 - Signup destination: the team’s private Google Sheet (the existing sheet/project still uses the legacy ParUp name).
-- Microsoft Clarity is configured. The form is masked; email addresses are not sent to analytics. GA4 has no measurement ID configured yet.
-- A synthetic `.invalid` test signup reached the private Sheet with `download_button_clicked` attribution; the test row was removed and confirmed absent. The live site’s form is connected. GA4 still has no measurement ID; finish GA4 setup before recruiting visitors.
+- Microsoft Clarity and GA4 are configured behind an opt-in consent choice. The app preview and signup forms are masked in Clarity; email addresses and profile details are excluded from analytics. GA4 measurement ID: `G-P3Q9G7GEKH`.
+- A synthetic `.invalid` test signup reached the private Sheet with `download_button_clicked` attribution; the test row was removed and confirmed absent. The live site’s form is connected. Analytics begins after visitors opt in; initial GA4 data may take up to 48 hours to appear.
 - The endpoint is public and accepts email submissions into the private Sheet; expect spam risk. Keep the Sheet private.
 
 ## Current published smoke test
@@ -76,7 +76,7 @@ The November 17 mobile-first pass was reviewed in Firefox at 393px, 390px, and 3
 
 Before a store-button click, the page focuses on The Fourth Club and how it improves a golf day. A tap on either store-style badge opens the availability dialog instead of navigating away. The dialog says the app is in progress, explains that an email will receive a download link when it is ready, and has an optional email form. There is no store or payment destination.
 
-The page tracks badge clicks by platform, gate display, section visibility, scroll depth, visible time, signup start, and signup outcome using Microsoft Clarity and, if configured, Google Analytics. Signup source and UTM campaign tags are stored with the signup. Tracking is by visit/session; it does not identify which named person read each section. Email is excluded from analytics.
+The page tracks badge clicks by platform, gate display, section visibility, scroll depth, visible time, signup start, and signup outcome using opt-in Microsoft Clarity and Google Analytics 4. GA4 key events are successful launch signups (`generate_lead`) and app account creation (`sign_up`). Signup source and UTM campaign tags are stored with the signup. Tracking is by visit/session; it does not identify which named person read each section. Email is excluded from analytics.
 
 ## Publish status (updated November 18, 2026)
 

@@ -33,7 +33,13 @@
  const root=document.createElement('section');root.id='preferences-app';root.setAttribute('data-clarity-mask','true');mount.append(root);root.classList.add(standalone?'standalone-app':'embedded-app');
  if(standalone&&window.visualViewport){const fitViewport=()=>{root.style.height=Math.round(window.visualViewport.height)+'px'};window.visualViewport.addEventListener('resize',fitViewport,{passive:true});fitViewport()}
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const record=name=>{if(typeof window.clarity==='function')window.clarity('event',name)};
+ const record=name=>{
+  if(typeof window.clarity==='function')window.clarity('event',name);
+  if(typeof window.gtag!=='function'||(typeof window.FOURTH_CLUB_ANALYTICS_ALLOWED==='function'&&!window.FOURTH_CLUB_ANALYTICS_ALLOWED()))return;
+  const gaEvents={fourth_app_preview_started:['app_preview_start',{}],fourth_app_setup_completed:['tutorial_complete',{}],fourth_account_created:['sign_up',{method:'email'}],fourth_account_login:['login',{method:'email'}],fourth_real_message_sent:['message_sent',{}],fourth_real_game_joined:['join_group',{}],fourth_real_game_hosted:['create_group',{}]};
+  const [eventName,params]=gaEvents[name]||[name.startsWith('fourth_')?name.slice(7):name,{}];
+  window.gtag('event',eventName,params);
+ };
  let previewStarted=false;
  // Accounts: players sign in once and stay signed in on this device until they log out.
  // Answers save to their Supabase profile; without Supabase loaded, the demo behaves as before.
@@ -85,9 +91,11 @@
     if(authMode==='reset'){const {error}=await sb.auth.updateUser({password});if(error){authNote('Your new password couldn’t be saved. '+error.message);return}authMode='login';view=authReturn==='preferences'?'preferences':state.complete?'home':'welcome';render();return}
     if(authMode==='signup'){keepDraft();const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
      if(error){authNote(/registered|exists/i.test(error.message)?'That email already has an account. Tap “Already have an account? Log in”.':'Your account couldn’t be created. '+error.message);return}
+     record('fourth_account_created');
      if(!data.session){authNote('Almost done! We emailed a link to '+email+'. Open it to finish, and your profile will be waiting.',true);return}
     }else{const {error}=await sb.auth.signInWithPassword({email,password});
      if(error){authNote(/confirm/i.test(error.message)?'Please open the link we emailed you first, then log in.':'That email and password don’t match. Please try again.');return}
+     record('fourth_account_login');
     }
    }finally{authBusy=false;if(btn.isConnected)btn.disabled=false}
   });

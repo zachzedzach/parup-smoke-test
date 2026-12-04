@@ -1,3 +1,7 @@
+# Current change — December 3, 2026 (consented analytics)
+
+Configured GA4 for `www.thefourth.club` (measurement ID `G-P3Q9G7GEKH`) and Microsoft Clarity (project ID `znn333mh2m`). Both load only after visitor opt-in; emails and profile details are excluded, and signup forms/app preview are masked in Clarity. GA4 `generate_lead` and `sign_up` are key events with no default monetary value. Event and user-level retention is 14 months. Optional Google account data sharing and GA email communications are off. The site changes are prepared on a branch based on the live GitHub Pages version; checks and publish verification are pending. Initial GA4 data may take up to 48 hours to appear.
+
 # Current change — December 3, 2026 (accounts and log out)
 
 - **Accounts are required:** the sign-up and log-in screens no longer have "Not now", so messaging, hosting, joining and finishing setup all need an email and password. "See an example" still works without one.
