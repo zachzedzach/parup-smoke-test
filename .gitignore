@@ -1,0 +1,6 @@
+.DS_Store
+.agents/skills/
+skills-lock.json
+_site/
+
+node_modules/
