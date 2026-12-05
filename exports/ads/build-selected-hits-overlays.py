@@ -61,7 +61,7 @@ def build(ad,fmt):
  im.alpha_composite(icon,(x+54,header_y))
  d=ImageDraw.Draw(im)
  namefont=ImageFont.truetype(str(F/'Allo-SemiBold.otf'),34 if story else 36)
- desc_size=(27 if story else 29) if slug=='golf-connection-coffee-date' else (15 if story else 17)
+ desc_size=27 if story else 29
  descfont=ImageFont.truetype(str(F/'Allo-SemiBold.otf'),desc_size)
  d.text((x+128,header_y+1),'The Fourth Club',font=namefont,fill=rgb(ink))
  d.text((x+131,header_y+44),descriptor,font=descfont,fill=rgb(ink))
