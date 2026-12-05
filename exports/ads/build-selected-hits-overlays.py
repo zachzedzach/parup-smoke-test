@@ -29,7 +29,8 @@ def build(ad,fmt):
  story=fmt=='9x16'; W,H=(1440,2560) if story else (1440,1800)
  cw=1260; x=(W-cw)//2; y=920 if story else 1030
  tf=ImageFont.truetype(str(F/'Allo-Black.otf'),78 if story else 82)
- bf=ImageFont.truetype(str(F/'Allo-Regular.otf'),31 if story else 33)
+ bf_size=(42 if story else 44) if slug=='golf-connection-coffee-date' else (31 if story else 33)
+ bf=ImageFont.truetype(str(F/'Allo-Regular.otf'),bf_size)
  nl=wrap(title,tf,cw-120); bl=wrap(body,bf,cw-120)
  title_y=165; title_lead=round(tf.size*1.07); body_y=title_y+len(nl)*title_lead+16; body_lead=round(bf.size*1.35)
  ch=body_y+len(bl)*body_lead+40
