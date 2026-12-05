@@ -164,6 +164,7 @@
   const forms = [...document.querySelectorAll('.signup-form')];
   const endpoint = String(config.signupEndpoint || '').trim();
   const sourceField = document.getElementById('signup-source');
+  const responseToken = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
   const ctaClickedKey = 'roundfolk_early_access_cta_clicked';
   const olderCtaClickedKey = 'roundfolk_download_cta_clicked';
   const legacyCtaClickedKey = 'parup_download_cta_clicked';
@@ -217,8 +218,10 @@
     const status = form.querySelector('.form-status');
     const submit = form.querySelector('button[type="submit"]');
     const frame = document.getElementById(form.getAttribute('target'));
+    const tokenField = form.querySelector('[name="response_token"]');
     let responseTimer;
     if (source) source.value = signupSource(form);
+    if (tokenField) tokenField.value = responseToken;
     if (endpoint) { form.action = endpoint; if (submit) submit.disabled = false; if (status) status.textContent = ''; }
     else if (submit) submit.disabled = true;
     form.addEventListener('submit', event => {
@@ -235,12 +238,15 @@
     });
     if (!frame) return;
     window.addEventListener('message', event => {
-      // Apps Script may redirect the iframe response to a changing googleusercontent origin.
-      // The iframe source and the narrow response schema are the stable checks here.
-      if (event.source !== frame.contentWindow || !['parup-signup', 'roundfolk-signup'].includes(event.data?.type) || !['success', 'duplicate', 'error'].includes(event.data?.status)) return;
+      // Apps Script posts from an internal response frame, which can differ from the named form iframe.
+      // Accept only its known hosts, this page's one-time response token, and the narrow signup schema.
+      const host = (() => { try { return new URL(event.origin).hostname; } catch { return ''; } })();
+      const trustedOrigin = host === 'script.google.com' || host === 'script.googleusercontent.com' || host.endsWith('-script.googleusercontent.com');
+      if (!trustedOrigin || event.data?.responseToken !== responseToken || !['parup-signup', 'roundfolk-signup'].includes(event.data?.type) || !['success', 'duplicate', 'error', 'ignored'].includes(event.data?.status)) return;
       window.clearTimeout(responseTimer);
       if (event.data.status === 'success') { form.reset(); if (submit) submit.disabled = false; if (status) status.textContent = 'You’re on the list. We’ll be in touch when The Fourth Club is ready.'; track('roundfolk_signup_completed', { signup_location: 'launch_dialog' }); window.FOURTH_CLUB_TRACK_SIGNUP?.(); }
       else if (event.data.status === 'duplicate') { if (submit) submit.disabled = false; if (status) status.textContent = 'You’re already on the list. We’ll be in touch when The Fourth Club is ready.'; track('roundfolk_signup_duplicate'); }
+      else if (event.data.status === 'ignored') { if (submit) submit.disabled = false; if (status) status.textContent = 'Please try again.'; }
       else { if (submit) submit.disabled = false; if (status) status.textContent = 'We could not save that signup. Please check your connection and try again.'; track('roundfolk_signup_failed'); }
     });
   });

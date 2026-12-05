@@ -200,24 +200,25 @@ check('store badge opens the disclosed launch signup form', () => {
   dialog.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
   assert.equal(dialog.querySelector('[type="submit"]').disabled, true);
   assert.equal(dialog.querySelector('.form-status').textContent, 'Sending your signup…');
+  const responseToken = dialog.querySelector('[name="response_token"]').value;
   w.dispatchEvent(new w.MessageEvent('message', {
     source: w.document.createElement('iframe').contentWindow,
     origin: 'https://script.google.com',
-    data: { type: 'roundfolk-signup', status: 'success' },
+    data: { type: 'roundfolk-signup', status: 'success', responseToken: 'wrong-token' },
   }));
   assert.equal(dialog.querySelector('.form-status').textContent, 'Sending your signup…');
   const response = new w.MessageEvent('message', {
     source: w.document.querySelector('#signup-response').contentWindow,
     origin: 'https://randomized-script.googleusercontent.com',
-    data: { type: 'roundfolk-signup', status: 'success' },
+    data: { type: 'roundfolk-signup', status: 'success', responseToken },
   });
   w.dispatchEvent(response);
   assert.equal(dialog.querySelector('[type="submit"]').disabled, false);
   assert(dialog.querySelector('.form-status').textContent.includes('You’re on the list'));
   assert.equal(metaLeadCount, 1, 'confirmed launch signup fires one Meta Lead event');
-  w.dispatchEvent(new w.MessageEvent('message', { source: w.document.querySelector('#signup-response').contentWindow, origin: 'https://script.google.com', data: { type: 'roundfolk-signup', status: 'duplicate' } }));
+  w.dispatchEvent(new w.MessageEvent('message', { source: w.document.querySelector('#signup-response').contentWindow, origin: 'https://script.google.com', data: { type: 'roundfolk-signup', status: 'duplicate', responseToken } }));
   assert.equal(metaLeadCount, 1, 'duplicate signup does not fire a conversion event');
-  assert.match(fs.readFileSync(path.join(dir, 'site.js'), 'utf8'), /changing googleusercontent origin/);
+  assert.match(fs.readFileSync(path.join(dir, 'site.js'), 'utf8'), /host\.endsWith\('-script\.googleusercontent\.com'\)/);
   w.close();
 });
 

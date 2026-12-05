@@ -13,10 +13,11 @@ function setup() {
 
 function doPost(e) {
   const values = (e && e.parameter) || {};
-  if (String(values.website || '').trim()) return reply_('success'); // hidden honeypot
+  const responseToken = String(values.response_token || '').replace(/[^a-f0-9]/gi, '').slice(0, 64);
+  if (String(values.website || '').trim()) return reply_('ignored', responseToken); // hidden honeypot
 
   const email = String(values.email || '').trim().toLowerCase().slice(0, 254);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || values.consent !== 'yes') return reply_('error');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || values.consent !== 'yes') return reply_('error', responseToken);
 
   const lock = LockService.getScriptLock();
   try {
@@ -29,7 +30,7 @@ function doPost(e) {
     const lastRow = sheet.getLastRow();
     if (lastRow > 1) {
       const existing = sheet.getRange(2, 2, lastRow - 1, 1).getValues();
-      if (existing.some(row => String(row[0]).trim().toLowerCase() === email)) return reply_('duplicate');
+      if (existing.some(row => String(row[0]).trim().toLowerCase() === email)) return reply_('duplicate', responseToken);
     }
 
     sheet.appendRow([
@@ -42,17 +43,18 @@ function doPost(e) {
       'yes',
       clean_(values.source) || 'ParUp Pages'
     ]);
-    return reply_('success');
+    return reply_('success', responseToken);
   } catch (error) {
     console.error(error);
-    return reply_('error');
+    return reply_('error', responseToken);
   } finally {
     if (lock.hasLock()) lock.releaseLock();
   }
 }
 
-function reply_(status) {
-  const html = '<!doctype html><script>window.parent.postMessage({type:"parup-signup",status:"' + status + '"},"*");</script>';
+function reply_(status, responseToken) {
+  const payload = JSON.stringify({ type: 'parup-signup', status: status, responseToken: responseToken || '' });
+  const html = '<!doctype html><script>window.top.postMessage(' + payload + ',"*");</script>';
   return HtmlService.createHtmlOutput(html).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
