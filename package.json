@@ -5,8 +5,16 @@
   "scripts": {
     "test": "node tests/homescreen-stress.cjs && node tests/analytics-consent.cjs"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zachzedzach/parup-smoke-test.git"
+  },
   "license": "UNLICENSED",
   "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/zachzedzach/parup-smoke-test/issues"
+  },
+  "homepage": "https://github.com/zachzedzach/parup-smoke-test#readme",
   "devDependencies": {
     "jsdom": "^26.1.0"
   }

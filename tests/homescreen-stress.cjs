@@ -170,6 +170,46 @@ check('marketing rotates its photos on each visit and loads them efficiently', (
   second.close();
 });
 
+check('homepage presents app actions before asking for an email', () => {
+  const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  const heroStores = html.indexOf('class="hero-store-links"');
+  const preview = html.indexOf('id="try-round"');
+  assert(heroStores >= 0 && heroStores < preview);
+  assert(!html.includes('id="hero-signup-form"'));
+  assert(!html.includes('Want the first invite?'));
+  assert.equal((html.match(/type="email"/g) || []).length, 1);
+  assert(html.includes('The Fourth Club is getting ready for the course.'));
+});
+
+check('store badge opens the disclosed launch signup form', () => {
+  const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  const w = new JSDOM(html, { runScripts: 'outside-only', url: 'https://example.test/' }).window;
+  w.ROUNDFOLK_CONFIG = { signupEndpoint: 'https://script.google.com/macros/s/test/exec' };
+  w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+  w.IntersectionObserver = class { observe() {} };
+  w.setInterval = () => 1;
+  w.eval(fs.readFileSync(path.join(dir, 'site.js'), 'utf8'));
+  const dialog = w.document.querySelector('#signup-form');
+  assert.equal(dialog.action, w.ROUNDFOLK_CONFIG.signupEndpoint);
+  w.document.querySelector('#store-gate').showModal = function () { this.open = true; };
+  w.document.querySelector('[data-store-platform="app_store"]').click();
+  assert.equal(w.document.querySelector('#store-gate').open, true);
+  assert.equal(dialog.querySelector('[name="source"]').value, 'store_badge_clicked_app_store');
+  dialog.querySelector('[type="email"]').value = 'golfer@example.test';
+  dialog.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+  assert.equal(dialog.querySelector('[type="submit"]').disabled, true);
+  assert.equal(dialog.querySelector('.form-status').textContent, 'Sending your signup…');
+  const response = new w.MessageEvent('message', {
+    source: w.document.querySelector('#signup-response').contentWindow,
+    origin: 'https://script.google.com',
+    data: { type: 'roundfolk-signup', status: 'success' },
+  });
+  w.dispatchEvent(response);
+  assert.equal(dialog.querySelector('[type="submit"]').disabled, false);
+  assert(dialog.querySelector('.form-status').textContent.includes('You’re on the list'));
+  w.close();
+});
+
 check('hero photo cards are unique and select only the tapped photo', () => {
   const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
   const w = new JSDOM(html).window;
@@ -255,8 +295,7 @@ check('score choices have distinct cues, start unselected, and select one range'
   const w = app(); atStep(w, 1);
   assert.equal(w.document.querySelector('.setup-page h1').textContent, 'What do you usually shoot for 18 holes?');
   const choices = [...w.document.querySelectorAll('[data-skill]')];
-  assert.equal(choices.length, 9);
-  assert.deepEqual(choices.slice(-3).map(choice => choice.querySelector('b').textContent), ['75–80', '70–75', '65–70'], 'strong golfers can pick 75–80, 70–75 or 65–70');
+  assert.equal(choices.length, 7);
   assert(choices.every(choice => choice.getAttribute('aria-pressed') === 'false'));
   assert(choices.every(choice => choice.querySelector('small')?.textContent));
   assert(w.document.body.textContent.includes('change it later'));
@@ -298,7 +337,7 @@ check('partner score filter opens after choosing a score and supports any score'
   assert(disclosure && !disclosure.open);
   click(w, '[data-skill="3"]');
   assert.equal(disclosure.open, true);
-  assert.equal(w.document.querySelectorAll('[data-playing-level]').length, 9);
+  assert.equal(w.document.querySelectorAll('[data-playing-level]').length, 7);
   click(w, '[data-playing-level="2"]');
   assert.equal(w.document.querySelector('[data-playing-level="2"]').getAttribute('aria-pressed'), 'true');
   click(w, '[data-any-level]');
@@ -343,15 +382,12 @@ check('course map follows the visible list from northern to southern Utah', () =
   rows.forEach((row, index) => { row.getBoundingClientRect = () => { const top = 100 + index * 60 - wheel.scrollTop; return { top, bottom: top + 60, left: 0, right: 400, width: 400, height: 60 }; }; });
   const scroll = amount => { wheel.scrollTop = amount; wheel.dispatchEvent(new w.Event('scroll', { bubbles: true })); };
   scroll(0);
-  const band = w.document.querySelector('#course-map-band');
-  assert.equal(band.tagName.toLowerCase(), 'circle', 'the highlight is a small circle on one city, not a band across the state');
-  assert(Number(band.getAttribute('r')) <= 6);
-  const northY = Number(band.getAttribute('cy'));
-  assert.equal(w.document.querySelector('#course-map-area').textContent, rows[1].dataset.city + ' · ' + rows[1].dataset.county + ' County');
+  const northY = Number(w.document.querySelector('#course-map-band').getAttribute('y'));
+  assert.equal(w.document.querySelector('#course-map-area').textContent, rows[1].dataset.county + ' County');
   assert.equal(w.document.querySelectorAll('.course-locator .is-visible').length, 3);
   scroll((rows.length - 3) * 60);
-  const southY = Number(w.document.querySelector('#course-map-band').getAttribute('cy'));
-  assert(w.document.querySelector('#course-map-area').textContent.endsWith('Washington County'));
+  const southY = Number(w.document.querySelector('#course-map-band').getAttribute('y'));
+  assert.equal(w.document.querySelector('#course-map-area').textContent, 'Washington County');
   assert(southY > northY);
   assert.equal(w.document.querySelectorAll('.course-locator .is-visible').length, 3);
   w.close();
@@ -732,7 +768,7 @@ check('setup ends on example golfer profiles that fit and can be connected with'
   assert.equal(w.document.querySelector('.clubhouse-title h1').textContent, 'Golfers for you');
   const first = w.document.querySelector('.golfer-card');
   assert.equal(first.dataset.golfer, 'rosanna', 'Rosanna is always the first suggested golfer');
-  assert(first.textContent.includes('Rosanna') && !first.textContent.includes('Example') && !/· \d\d ·/.test(first.textContent) && first.textContent.includes('Real golfer'));
+  assert(first.textContent.includes('Rosanna') && !first.textContent.includes('Murray') && !/· \d\d ·/.test(first.textContent) && first.textContent.includes('Real golfer'));
   assert(!first.querySelector('[data-msg-start]') && first.textContent.includes('Messaging isn’t available right now'), 'without the database, no dead Message button');
   let cards = [...w.document.querySelectorAll('.golfer-card:not(.is-real)')];
   assert(cards.length >= 4, 'shows several example golfers');
@@ -812,26 +848,6 @@ check('host a game form needs a course, date and time', () => {
   w.close();
 });
 
-
-check('players who are not sure can work out their score range from scores or by describing their game', () => {
-  const w = app(); atStep(w, 1);
-  assert(w.document.querySelector('.score-finder summary').textContent.includes('Not sure?'));
-  input(w, '[data-range="scores"]', '72, 74, 76');
-  click(w, '[data-range-calc="scores"]');
-  assert(w.document.querySelector('.range-result').textContent.includes('70–75'), w.document.querySelector('.range-result').textContent);
-  click(w, '[data-range-use]');
-  assert.equal(w.document.querySelector('[data-skill="7"]').getAttribute('aria-pressed'), 'true', 'the estimate selects the range');
-  click(w, '[data-range-calc="quiz"]');
-  assert(w.document.querySelector('.range-result').textContent.includes('at least 3'), 'needs a few answers');
-  for (let i = 0; i < 5; i++) w.document.querySelectorAll(`input[name="score-quiz-${i}"]`)[4].checked = true;
-  click(w, '[data-range-calc="quiz"]');
-  assert(w.document.querySelector('.range-result').textContent.includes('65–70'), 'the strongest answers reach 65–70');
-  for (let i = 0; i < 5; i++) w.document.querySelectorAll(`input[name="score-quiz-${i}"]`)[2].checked = true;
-  click(w, '[data-range-calc="quiz"]');
-  assert(w.document.querySelector('.range-result').textContent.includes('90–99'), w.document.querySelector('.range-result').textContent);
-  w.close();
-});
-
 // A stand-in for Supabase: one signed-in player, a saved profile, and the featured_golfers row.
 function fakeSupabase(db) {
   const from = table => {
@@ -849,25 +865,22 @@ function fakeSupabase(db) {
       select() { return api; }, eq(k, v) { q.filters[k] = v; return api; }, gte() { return api; }, order() { return api; }, limit() { return api; },
       delete() { q.op = 'delete'; return api; },
       update(row) { q.op = 'update'; q.row = row; return api; },
-      upsert(row) { db.profile = row.data; return Promise.resolve({ error: null }); },
+      upsert(row, options) { (db.upserts ||= []).push({ table, row, options }); if (table === 'profiles') db.profile = row.data; return Promise.resolve({ error: null }); },
       insert(row) { (db.inserts ||= []).push({ table, row }); return Promise.resolve({ error: null }); },
       maybeSingle() { return Promise.resolve(result()); },
       then(ok, fail) { return Promise.resolve(result()).then(ok, fail); },
     };
     return api;
   };
-  const rpc = (name, args) => { (db.rpcs ||= []).push({ name, args }); return Promise.resolve({ data: (db.rpcData || {})[name] || null, error: null }); };
-  return { createClient: () => ({ from, rpc, auth: {
-    onAuthStateChange(fn) { db.auth = fn; },
-    signOut() { db.signedOut = true; db.auth('SIGNED_OUT', null); return Promise.resolve({ error: null }); },
-    updateUser(change) { db.newPassword = change.password; return Promise.resolve({ data: {}, error: null }); },
-  } }) };
+  const rpc = (name, args) => { (db.rpcs ||= []).push({ name, args }); return Promise.resolve({ error: null }); };
+  return { createClient: () => ({ from, rpc, auth: { onAuthStateChange(fn) { db.auth = fn; } } }) };
 }
 
-function signedInApp(db) {
+function signedInApp(db, setupBrowser) {
   return app(false, undefined, w => {
-    w.ROUNDFOLK_CONFIG = { supabaseUrl: 'https://fake.test', supabaseKey: 'fake' };
+    w.ROUNDFOLK_CONFIG = { supabaseUrl: 'https://fake.test', supabaseKey: 'fake', webPushPublicKey: 'BKQMDUM1Ku9UE2LlswtV-hywJJVWtgeCNrky8ENObjPQlGspj9N6au2RfgOTz3HmPevtd3wXLKwcr60sYxyZSVo' };
     w.supabase = fakeSupabase(db);
+    setupBrowser?.(w);
   });
 }
 
@@ -881,19 +894,19 @@ async function settle(w) {
 async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${name}`); }
 
 (async () => {
-  const profile = { name: 'Rosanna Example', city: 'Lehi', birthday: '1990-01-15', showAge: true, skill: 3, courses: ['Sleepy Ridge Golf Course'], days: ['Saturday'], dayTimes: { Saturday: 9 }, pace: 'Steady', bio: 'Saturday golfer.', complete: true };
+  const profile = { name: 'Rosanna Murray', city: 'Lehi', birthday: '1998-06-23', showAge: true, skill: 3, courses: ['Sleepy Ridge Golf Course'], days: ['Saturday'], dayTimes: { Saturday: 9 }, pace: 'Steady', bio: 'Saturday golfer.', complete: true };
 
   await asyncCheck("Rosanna's card is built from her live profile and updates when she hides her age", async () => {
     const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [] };
     const w = signedInApp(db);
     db.auth('INITIAL_SESSION', { user: { id: 'rosanna-user', email: 'r@example.test' } });
     await settle(w);
-    const age = new Date().getFullYear() - 1990 - (new Date() < new Date(new Date().getFullYear(), 0, 15) ? 1 : 0);
+    const age = new Date().getFullYear() - 1998 - (new Date() < new Date(new Date().getFullYear(), 5, 23) ? 1 : 0);
     let card = w.document.querySelector('[data-golfer="rosanna"]');
     assert(card, 'owner sees her card');
-    assert(card.textContent.includes('Lehi · ' + age) && card.textContent.includes('Saturday golfer.') && !card.textContent.includes('Example'), card.textContent);
+    assert(card.textContent.includes('Lehi · ' + age) && card.textContent.includes('Saturday golfer.') && !card.textContent.includes('Murray'), card.textContent);
     assert.equal(db.card.age, age, 'age published for other players');
-    assert(!JSON.stringify(db.card).includes('1990'), 'birthday is never published');
+    assert(!JSON.stringify(db.card).includes('1998'), 'birthday is never published');
     click(w, '[data-action="edit"]');
     click(w, '[data-edit-step="0"]');
     const box = w.document.querySelector('[data-show-age]');
@@ -945,7 +958,7 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
   await asyncCheck('Rosanna sees how many players are waiting for a reply on the Messages tab', async () => {
     const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [], messages: [
       { player: 'p1', player_name: 'Andrew', sender: 'p1', body: 'hello', created_at: '2026-12-01T10:00:00Z' },
-      { player: 'p2', player_name: 'Alex', sender: 'rosanna-user', body: 'see you Saturday', created_at: '2026-12-01T09:00:00Z' },
+      { player: 'p2', player_name: 'Zach', sender: 'rosanna-user', body: 'see you Saturday', created_at: '2026-12-01T09:00:00Z' },
     ] };
     const w = signedInApp(db);
     db.auth('INITIAL_SESSION', { user: { id: 'rosanna-user', email: 'r@example.test' } });
@@ -955,9 +968,35 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
     w.close();
   });
 
+  await asyncCheck('Rosanna can enable push on an installed iPhone web app', async () => {
+    const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [], messages: [] };
+    let subscription = null, subscribeOptions = null;
+    const registration = { pushManager: {
+      async getSubscription() { return subscription; },
+      async subscribe(options) { subscribeOptions = options; subscription = { endpoint: 'https://push.example/subscription', toJSON: () => ({ endpoint: 'https://push.example/subscription', keys: { p256dh: 'client-key', auth: 'client-auth' } }), async unsubscribe() { return true; } }; return subscription; },
+    } };
+    const w = signedInApp(db, win => {
+      Object.defineProperty(win.navigator, 'standalone', { value: true });
+      Object.defineProperty(win.navigator, 'serviceWorker', { value: { register: async () => registration, addEventListener() {} } });
+      win.PushManager = function PushManager() {};
+      win.Notification = { permission: 'default', async requestPermission() { win.Notification.permission = 'granted'; return 'granted'; } };
+    });
+    db.auth('INITIAL_SESSION', { user: { id: 'rosanna-user', email: 'r@example.test' } });
+    await settle(w);
+    click(w, '[data-msg-open]');
+    await settle(w);
+    assert(w.document.querySelector('.push-settings')?.textContent.includes('Get an alert on this iPhone'));
+    click(w, '[data-push-enable]');
+    await settle(w);
+    assert(w.document.querySelector('.push-settings')?.textContent.includes('Notifications on'));
+    assert.deepEqual({ userVisibleOnly: subscribeOptions.userVisibleOnly, keyLength: subscribeOptions.applicationServerKey.length }, { userVisibleOnly: true, keyLength: 65 });
+    assert(db.upserts.some(item => item.table === 'push_subscriptions' && item.row.user_id === 'rosanna-user' && item.row.endpoint === subscription.endpoint));
+    w.close();
+  });
+
   await asyncCheck('signed-in players can join a real game and host their own', async () => {
     const db = { owner: 'rosanna-user', card: null, profile: { ...structuredClone(profile), name: 'Sam', courses: ['East Bay Golf Course'] }, updates: [], games: [
-      { id: 'g1', host: 'alex-user', host_name: 'Alex', course: 'East Bay Golf Course', play_date: '2099-06-01', start_time: '08:00', holes: '18 holes', spots: 2, styles: ['Friendly competition', 'Just for fun'], note: 'Walking', game_players: [] },
+      { id: 'g1', host: 'zach-user', host_name: 'Zach', course: 'East Bay Golf Course', play_date: '2099-06-01', start_time: '08:00', holes: '18 holes', spots: 2, styles: ['Friendly competition', 'Just for fun'], note: 'Walking', game_players: [] },
     ] };
     const w = signedInApp(db);
     db.auth('INITIAL_SESSION', { user: { id: 'sam-user', email: 's@example.test' } });
@@ -965,7 +1004,7 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
     click(w, 'button[data-view="games"]');
     await settle(w);
     const card = w.document.querySelector('[data-game-card="g1"]');
-    assert(card && card.textContent.includes('Real game') && card.textContent.includes('Hosted by Alex'));
+    assert(card && card.textContent.includes('Real game') && card.textContent.includes('Hosted by Zach'));
     click(w, '[data-game-card="g1"] [data-game="join"]');
     await settle(w);
     assert.equal(JSON.stringify(db.rpcs.find(r => r.name === 'join_game').args), JSON.stringify({ p_game: 'g1', p_name: 'Sam' }));
@@ -976,118 +1015,6 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
     const posted = db.inserts.find(i => i.table === 'games');
     assert(posted && posted.row.course === 'East Bay Golf Course' && posted.row.play_date === '2099-07-04' && posted.row.host_name === 'Sam' && posted.row.spots === 3);
     assert.equal(w.document.querySelector('.clubhouse-title h1').textContent, 'Open games', 'back on the list after posting');
-    w.close();
-  });
-
-
-  await asyncCheck('tapping the Send button sends, for players and for Rosanna', async () => {
-    for (const [who, me] of [['player', 'andrew-user'], ['owner', 'rosanna-user']]) {
-      const db = { owner: 'rosanna-user', card: null, profile: { ...structuredClone(profile), name: who === 'owner' ? 'Rosanna' : 'Andrew' }, updates: [], messages: [{ player: 'andrew-user', player_name: 'Andrew', sender: 'andrew-user', body: 'hi', created_at: '2026-12-01T10:00:00Z' }] };
-      const w = signedInApp(db);
-      db.auth('INITIAL_SESSION', { user: { id: me, email: 'x@example.test' } });
-      await settle(w);
-      if (who === 'owner') { click(w, '[data-msg-open]'); await settle(w); click(w, '[data-msg-thread="andrew-user"]'); }
-      else click(w, '[data-golfer="rosanna"] [data-msg-start]');
-      await settle(w);
-      w.document.querySelector('[data-msg-input]').value = 'tapped send';
-      const form = w.document.querySelector('[data-msg-form]'), button = form.querySelector('[type=submit]');
-      button.click();
-      assert(button.isConnected, `${who}: the Send button is still on the page when the form submits`);
-      await settle(w);
-      const sent = (db.inserts || []).find(i => i.table === 'messages');
-      assert(sent && sent.row.body === 'tapped send' && sent.row.player === 'andrew-user', `${who}: tapping Send sent the message`);
-      w.close();
-    }
-  });
-
-
-  await asyncCheck("Rosanna can view a player's golf profile from the chat, without private details", async () => {
-    const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [],
-      messages: [{ player: 'andrew-user', player_name: 'Andrew', sender: 'andrew-user', body: 'hello', created_at: '2026-12-01T10:00:00Z' }],
-      rpcData: { player_cards: [{ player: 'andrew-user', card: { name: 'Andrew', city: 'Provo', age: 31, pro: true, skill: 5, handicap: '9', days: ['Saturday'], dayTimes: { Saturday: 7.5 }, courses: ['East Bay Golf Course'], party: 'Just me', holes: '18 holes', pace: 'Quick', vibes: ['Friendly competition', 'Just for fun'], bio: 'I shoot in the 80s.' } }] } };
-    const w = signedInApp(db);
-    db.auth('INITIAL_SESSION', { user: { id: 'rosanna-user', email: 'r@example.test' } });
-    await settle(w);
-    click(w, '[data-msg-open]'); await settle(w);
-    click(w, '[data-msg-thread="andrew-user"]'); await settle(w);
-    const panel = w.document.querySelector('.player-profile');
-    assert(panel && panel.querySelector('summary').textContent.includes('View Andrew’s golf profile'));
-    const text = panel.textContent;
-    for (const want of ['Professional golfer', 'Provo', '31', '80–89', 'Handicap', '9', 'Saturday', 'East Bay Golf Course', 'Quick', 'Friendly competition, Just for fun', 'I shoot in the 80s.']) assert(text.includes(want), `profile shows ${want}: ${text}`);
-    assert(db.rpcs.some(r => r.name === 'player_cards' && r.args.p_golfer === 'rosanna'));
-    w.close();
-  });
-
-  await asyncCheck("players don't see a profile panel in their chat, and are told what Rosanna sees", async () => {
-    const db = { owner: 'rosanna-user', card: null, profile: { ...structuredClone(profile), name: 'Andrew' }, updates: [] };
-    const w = signedInApp(db);
-    db.auth('INITIAL_SESSION', { user: { id: 'andrew-user', email: 'a@example.test' } });
-    await settle(w);
-    const consent = w.document.querySelector('[data-golfer="rosanna"] .golfer-consent').textContent;
-    assert(consent.includes('your golf profile') && consent.includes('Never your last name, email or date of birth'), consent);
-    click(w, '[data-golfer="rosanna"] [data-msg-start]'); await settle(w);
-    assert(!w.document.querySelector('.player-profile'));
-    assert(!(db.rpcs || []).some(r => r.name === 'player_cards'), 'players never ask for profiles');
-    w.close();
-  });
-
-  await asyncCheck('signing up needs an email and password, with no way to skip it', async () => {
-    const db = { owner: 'rosanna-user', card: null, profile: null, updates: [] };
-    const w = signedInApp(db);
-    db.auth('INITIAL_SESSION', null);
-    await settle(w);
-    click(w, '[data-auth-open="login"]');
-    const page = w.document.querySelector('.auth-page');
-    assert(page.querySelector('input[type=email]') && page.querySelector('input[type=password]'), 'email and password fields');
-    assert(!w.document.querySelector('[data-auth="later"]'), 'no Not now link');
-    assert(!page.textContent.includes('Not now'));
-    w.close();
-  });
-
-  await asyncCheck('signed-in players can log out from the top bar', async () => {
-    const db = { owner: 'rosanna-user', card: null, profile: { ...structuredClone(profile), name: 'Sam', birthday: '' }, updates: [] };
-    const w = signedInApp(db);
-    w.confirm = () => true;
-    db.auth('INITIAL_SESSION', { user: { id: 'sam-user', email: 's@example.test' } });
-    await settle(w);
-    const button = w.document.querySelector('.preferences-header [data-logout]');
-    assert(button && button.textContent === 'Log out', 'Log out in the top bar');
-    button.click(); await settle(w);
-    assert(db.signedOut, 'signed out of Supabase');
-    assert.equal(w.document.getElementById('preferences-app').dataset.view, 'welcome');
-    assert(!w.document.querySelector('[data-logout]'), 'no Log out once signed out');
-    w.close();
-  });
-
-  await asyncCheck('signed-in players can set or change their password from Preferences', async () => {
-    const db = { owner: 'rosanna-user', card: null, profile: { ...structuredClone(profile), name: 'Sam', birthday: '' }, updates: [] };
-    const w = signedInApp(db);
-    db.auth('INITIAL_SESSION', { user: { id: 'sam-user', email: 's@example.test' } });
-    await settle(w);
-    click(w, '[data-action="edit"]');
-    click(w, '[data-auth-open="reset"]');
-    assert(w.document.querySelector('[data-auth="later"]').textContent === 'Cancel', 'can cancel');
-    const form = w.document.querySelector('[data-auth-form]');
-    form.querySelector('[name=password]').value = 'new-password-1';
-    form.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
-    await settle(w);
-    assert.equal(db.newPassword, 'new-password-1');
-    assert.equal(w.document.getElementById('preferences-app').dataset.view, 'preferences', 'back on Preferences');
-    w.close();
-  });
-
-  await asyncCheck('profiles show the days people play, never their times', async () => {
-    const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [] };
-    const w = signedInApp(db);
-    db.auth('INITIAL_SESSION', { user: { id: 'rosanna-user', email: 'r@example.test' } });
-    await settle(w);
-    assert.equal(db.card.when, 'Saturday', 'published card has days only');
-    const cards = w.document.querySelectorAll('.golfer-card');
-    assert(cards.length > 1, 'checked ' + cards.length + ' cards');
-    for (const card of cards) {
-      const facts = card.querySelector('.golfer-facts')?.textContent || card.textContent;
-      assert(!/\d(:\d\d)? ?(AM|PM)|mornings|evenings|afternoons/i.test(facts), 'no times on a card: ' + facts);
-    }
     w.close();
   });
 

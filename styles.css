@@ -111,6 +111,11 @@
 .app-store-art img{left:-51%}
 .google-play-art img{left:-155%}
 .hero-actions.store-actions{gap:10px}
+.hero-store-links{margin-top:22px}
+.hero-store-links>p{margin:0 0 8px;color:var(--muted);font-size:12px;font-weight:650}
+.hero-store-links .store-actions{gap:8px}
+.hero-store-links .store-badge-art{width:clamp(138px,14vw,178px)}
+@media(max-width:700px){.hero-store-links{margin-top:19px}.hero-store-links .store-badge-art{width:clamp(136px,42vw,174px)}}
 
 .download-inner{min-height:385px;grid-template-columns:1fr auto;gap:48px}
 .download-copy{}

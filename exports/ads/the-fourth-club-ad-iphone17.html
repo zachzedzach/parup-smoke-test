@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, initial-scale=1">
+<title>The Fourth Club — iPhone 17 ad concept</title>
+<style>
+@font-face{font-family:Allo;src:url('../../assets/AlloVariable.woff2') format('woff2');font-weight:100 900;font-display:block}
+*{box-sizing:border-box}
+html,body{width:1080px;height:1350px;margin:0;overflow:hidden}
+body{position:relative;color:#17141f;background:linear-gradient(135deg,#ff5f87,#ffd447);background:linear-gradient(135deg in oklch,#ff5f87 0%,#ffd447 100%);font-family:Allo,Arial,sans-serif}
+.top{position:absolute;left:68px;top:118px;width:820px;z-index:2}
+.kicker{margin:0 0 29px;font:800 22px/1 Arial,sans-serif;letter-spacing:5px}
+h1{margin:0;font-size:104px;font-weight:700;letter-spacing:-6px;line-height:.98}
+.sub{max-width:650px;margin:26px 0 0;font:400 28px/1.35 Arial,sans-serif}
+.phone-art{position:absolute;left:346px;top:403px;width:680px;height:auto;z-index:1;filter:drop-shadow(0 22px 25px #58313b46)}
+.screen{position:absolute;left:0;top:0;width:375px;height:1200px;transform-origin:0 0;overflow:hidden;border-radius:27px;background:#fffdf8;color:#17141f;box-shadow:inset 0 0 0 1px #eee8e5;z-index:3}
+.status{height:47px;padding:20px 25px 0;display:flex;justify-content:space-between;align-items:flex-start;font:700 15px/1 Arial,sans-serif}
+.sysicons{display:flex;align-items:center;gap:5px;margin-top:1px}.bars{height:12px;display:flex;align-items:end;gap:2px}.bars i{width:3px;border-radius:2px;background:#17141f}.bars i:nth-child(1){height:5px}.bars i:nth-child(2){height:7px}.bars i:nth-child(3){height:9px}.bars i:nth-child(4){height:12px}.wifi{font:700 16px/1 Arial,sans-serif}.battery{width:22px;height:11px;border:1.5px solid #17141f;border-radius:3px;position:relative}.battery:before{content:'';position:absolute;inset:2px 4px 2px 2px;border-radius:1px;background:#17141f}.battery:after{content:'';position:absolute;right:-4px;top:3px;width:2px;height:4px;border-radius:0 2px 2px 0;background:#17141f}
+.brand{height:63px;padding:7px 22px 10px;display:flex;align-items:center;gap:10px;background:#fffdf8}.brand img{width:31px;height:31px;border-radius:50%}.brand b{font-size:21px;font-weight:700;letter-spacing:-1px;white-space:nowrap}
+.hero-photo{display:block;width:calc(100% - 34px);height:296px;margin:0 17px;object-fit:cover;object-position:center 42%;border-radius:17px}
+.copy{padding:18px 22px 0}.eyebrow{margin:0 0 10px;font:800 9px/1 Arial,sans-serif;letter-spacing:1.1px;color:#756d7b}
+.copy h2{margin:0 0 12px;font-size:36px;line-height:1.02;letter-spacing:-1.7px;font-weight:650}.copy p{margin:0;color:#5e596b;font:14px/1.38 Arial,sans-serif}
+.actions{position:absolute;left:22px;right:22px;bottom:45px}.setup{height:53px;border-radius:30px;background:#26bd88;color:#fff;display:grid;place-items:center;font-size:17px;font-weight:700}.example{text-align:center;margin-top:13px;font:13px/1.2 Arial,sans-serif;color:#176b50}.login{position:absolute;bottom:20px;left:0;width:100%;text-align:center;font:11px/1 Arial,sans-serif;color:#176b50}
+.device-wrap{position:absolute;left:346px;top:403px;width:680px;height:952px;z-index:2}
+.device{width:100%;height:auto;display:block}
+.cta{position:absolute;left:58px;bottom:169px;width:384px;padding:19px 20px 17px;border-radius:29px;background:#fffdf8;box-shadow:0 14px 28px #6133412f;z-index:4}
+.cta a{height:62px;display:grid;place-items:center;border-radius:32px;background:#17141f;color:#fffdf8;text-decoration:none;font-size:29px;font-weight:700}
+.cta p{margin:16px 0 0;font:15px/1 Arial,sans-serif;color:#17141f}
+</style>
+</head>
+<body>
+<div class="top"><p class="kicker">THE FOURTH CLUB</p><h1>There’s room<br>for one more.</h1><p class="sub">Find golfers who play your courses around the times you do.</p></div>
+<div class="device-wrap"><img class="device" src="../../assets/apple-iphone-17-lavender-front-cutout.png" alt=""><div class="screen" id="screen">
+  <div class="status"><span>9:41</span><span class="sysicons"><span class="bars"><i></i><i></i><i></i><i></i></span><span class="wifi">⌁</span><span class="battery"></span></span></div>
+  <div class="brand"><img src="../../assets/the-fourth-club-icon.png" alt=""><b>the fourth club</b></div>
+  <img class="hero-photo" src="../../assets/pexels-golf/pexels-20739659.webp" alt="Golfers on the course">
+  <div class="copy"><p class="eyebrow">THE FOURTH CLUB</p><h2>There’s room<br>for one more.</h2><p>Meet golfers who play your courses around the times you do. See what their game is like, then decide together whether to book.</p></div>
+  <div class="actions"><div class="setup">Set up my playing profile</div><div class="example">See an example</div></div>
+  <div class="login">Already have an account? Log in</div>
+</div></div>
+<div class="cta"><a>Get the first invite</a><p>One launch email. Your address stays private.</p></div>
+<script>
+const src=[[0,0],[375,0],[375,1200],[0,1200]];
+const dst=[[417,105],[778,207],[804,1336],[418,1340]].map(([x,y])=>[x*680/1060,y*680/1060]);
+const A=[],B=[];
+for(let i=0;i<4;i++){const [x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}
+for(let i=0;i<8;i++){let pivot=i;for(let j=i+1;j<8;j++)if(Math.abs(A[j][i])>Math.abs(A[pivot][i]))pivot=j;[A[i],A[pivot]]=[A[pivot],A[i]];[B[i],B[pivot]]=[B[pivot],B[i]];const q=A[i][i];for(let k=i;k<8;k++)A[i][k]/=q;B[i]/=q;for(let j=0;j<8;j++)if(j!==i){const f=A[j][i];for(let k=i;k<8;k++)A[j][k]-=f*A[i][k];B[j]-=f*B[i]}}
+const [a,c,e,b,d,f,g,h]=B;document.getElementById('screen').style.transform=`matrix3d(${a},${b},0,${g},${c},${d},0,${h},0,0,1,0,${e},${f},0,1)`;
+</script>
+</body></html>

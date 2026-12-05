@@ -149,10 +149,7 @@
   if (heroCopy && window.startAlloWave) window.startAlloWave(heroCopy, '.hero-wave-line');
 
   const config = window.ROUNDFOLK_CONFIG || window.PARUP_CONFIG || {};
-  const form = document.getElementById('signup-form');
-  const status = document.getElementById('form-status');
-  const submit = form?.querySelector('button[type="submit"]');
-  const frame = document.getElementById('signup-response');
+  const forms = [...document.querySelectorAll('.signup-form')];
   const endpoint = String(config.signupEndpoint || '').trim();
   const sourceField = document.getElementById('signup-source');
   const ctaClickedKey = 'roundfolk_early_access_cta_clicked';
@@ -163,7 +160,7 @@
   const viewedSections = new Set();
   const sentScrollDepths = new Set();
   let visibleSeconds = 0;
-  function signupSource() {
+  function signupSource(form) {
     const platform = sessionStorage.getItem(storePlatformKey);
     const source = platform ? `store_badge_clicked_${platform}` : sessionStorage.getItem(ctaClickedKey) === 'yes' || sessionStorage.getItem(olderCtaClickedKey) === 'yes' || sessionStorage.getItem(legacyCtaClickedKey) === 'yes' ? 'early_access_button_clicked' : 'direct';
     return [source, ...Object.entries(campaignParams).map(([key, value]) => `${key}=${value}`)].join(';').slice(0, 180);
@@ -171,20 +168,20 @@
 
   function track(name, details = {}) {
     if (typeof window.FOURTH_CLUB_ANALYTICS_ALLOWED === 'function' && !window.FOURTH_CLUB_ANALYTICS_ALLOWED()) return;
-    const gaEvents = {
-      roundfolk_preview_get_app_clicked: ['launch_cta_click', { button_placement: 'interactive_preview', content_type: 'launch_cta' }],
-      roundfolk_store_badge_clicked: ['launch_cta_click', { button_placement: 'store_badge', content_type: 'launch_cta', store_platform: details.store_platform || 'unknown' }],
-      roundfolk_store_gate_shown: ['launch_gate_shown', { button_placement: details.store_platform || details.source || 'store_gate' }],
-      roundfolk_early_access_cta_clicked: ['launch_cta_click', { button_placement: 'early_access', content_type: 'launch_cta' }],
-      roundfolk_signup_started: ['launch_signup_start', { form_location: 'launch_dialog' }],
-      roundfolk_signup_completed: ['generate_lead', { form_location: 'launch_dialog', method: 'email' }],
-      roundfolk_signup_duplicate: ['launch_signup_duplicate', {}],
-      roundfolk_signup_failed: ['launch_signup_failed', {}],
-      roundfolk_section_viewed: ['section_view', { section_id: details.section_id || '' }],
-      roundfolk_scroll_depth: ['scroll_depth', { percent_scrolled: details.percent || 0 }],
-      roundfolk_visible_time: ['engaged_time', { seconds_visible: details.seconds || 0 }],
-    };
+    const params = { method: 'The Fourth Club smoke test', early_access_cta_clicked: sessionStorage.getItem(ctaClickedKey) === 'yes' || sessionStorage.getItem(olderCtaClickedKey) === 'yes' || sessionStorage.getItem(legacyCtaClickedKey) === 'yes', ...details, ...campaignParams };
     if (typeof window.gtag === 'function') {
+      const gaEvents = {
+        roundfolk_preview_get_app_clicked: ['launch_cta_click', { button_placement: 'interactive_preview', content_type: 'launch_cta' }],
+        roundfolk_store_badge_clicked: ['launch_cta_click', { button_placement: 'store_badge', content_type: 'launch_cta', store_platform: details.store_platform || 'unknown' }],
+        roundfolk_early_access_cta_clicked: ['launch_cta_click', { button_placement: 'early_access', content_type: 'launch_cta' }],
+        roundfolk_signup_started: ['launch_signup_start', { form_location: details.signup_location || 'unknown' }],
+        roundfolk_signup_completed: ['generate_lead', { form_location: details.signup_location || 'unknown', method: 'email' }],
+        roundfolk_signup_duplicate: ['launch_signup_duplicate', {}],
+        roundfolk_signup_failed: ['launch_signup_failed', {}],
+        roundfolk_section_viewed: ['section_view', { section_id: details.section_id || '' }],
+        roundfolk_scroll_depth: ['scroll_depth', { percent_scrolled: details.percent || 0 }],
+        roundfolk_visible_time: ['engaged_time', { seconds_visible: details.seconds || 0 }],
+      };
       const [eventName, eventParams] = gaEvents[name] || [name, {}];
       window.gtag('event', eventName, { ...eventParams, ...campaignParams });
     }
@@ -196,17 +193,39 @@
     const platform = button.dataset.storePlatform || 'unknown';
     sessionStorage.setItem(`roundfolk_store_badge_clicked_${platform}`, 'yes');
     sessionStorage.setItem(storePlatformKey, platform);
-    if (sourceField) sourceField.value = signupSource();
+    forms.forEach(form => { const field = form.querySelector('[name="source"]'); if (field) field.value = signupSource(form); });
     track('roundfolk_store_badge_clicked', { store_platform: platform });
     if (storeGate && !storeGate.open) { storeGate.showModal(); track('roundfolk_store_gate_shown', { store_platform: platform }); }
   }));
   storeGate?.querySelector('.gate-close')?.addEventListener('click', () => storeGate.close());
 
-  if (!form || !submit || !status) return;
-  if (sourceField) sourceField.value = signupSource();
+  if (!forms.length) return;
+  forms.forEach(form => {
+    const source = form.querySelector('[name="source"]');
+    const status = form.querySelector('.form-status');
+    const submit = form.querySelector('button[type="submit"]');
+    const frame = document.getElementById(form.getAttribute('target'));
+    if (source) source.value = signupSource(form);
+    if (endpoint) { form.action = endpoint; if (submit) submit.disabled = false; if (status) status.textContent = ''; }
+    else if (submit) submit.disabled = true;
+    form.addEventListener('submit', event => {
+      if (!endpoint) { event.preventDefault(); if (status) status.textContent = 'The signup form is being connected.'; return; }
+      if (!form.reportValidity()) { event.preventDefault(); return; }
+      if (submit) submit.disabled = true;
+      if (status) status.textContent = 'Sending your signup…';
+      track('roundfolk_signup_started', { signup_location: 'launch_dialog' });
+    });
+    if (!frame) return;
+    window.addEventListener('message', event => {
+      if (event.source !== frame.contentWindow || !['https://script.google.com', 'https://script.googleusercontent.com'].includes(event.origin) || !['parup-signup', 'roundfolk-signup'].includes(event.data?.type)) return;
+      if (event.data.status === 'success') { form.reset(); if (submit) submit.disabled = false; if (status) status.textContent = 'You’re on the list. We’ll be in touch when The Fourth Club is ready.'; track('roundfolk_signup_completed', { signup_location: 'launch_dialog' }); }
+      else if (event.data.status === 'duplicate') { if (submit) submit.disabled = false; if (status) status.textContent = 'You’re already on the list. We’ll be in touch when The Fourth Club is ready.'; track('roundfolk_signup_duplicate'); }
+      else { if (submit) submit.disabled = false; if (status) status.textContent = 'We could not save that signup. Please check your connection and try again.'; track('roundfolk_signup_failed'); }
+    });
+  });
   document.querySelectorAll('[data-early-access-cta]').forEach(link => link.addEventListener('click', () => {
     sessionStorage.setItem(ctaClickedKey, 'yes');
-    if (sourceField) sourceField.value = signupSource();
+    forms.forEach(form => { const field = form.querySelector('[name="source"]'); if (field) field.value = signupSource(form); });
     track('roundfolk_early_access_cta_clicked');
   }));
   const sectionObserver = new IntersectionObserver(entries => entries.forEach(entry => {
@@ -222,17 +241,4 @@
     [25, 50, 75, 90].forEach(threshold => { if (depth >= threshold && !sentScrollDepths.has(threshold)) { sentScrollDepths.add(threshold); track('roundfolk_scroll_depth', { percent: threshold }); } });
   }, { passive: true });
   window.setInterval(() => { if (document.visibilityState === 'visible') { visibleSeconds++; if ([10, 30, 60].includes(visibleSeconds)) track('roundfolk_visible_time', { seconds: visibleSeconds }); } }, 1000);
-  if (endpoint) { form.action = endpoint; submit.disabled = false; status.textContent = ''; }
-  else submit.disabled = true;
-  form.addEventListener('submit', event => {
-    if (!endpoint) { event.preventDefault(); status.textContent = 'The signup form is being connected.'; return; }
-    if (!form.reportValidity()) { event.preventDefault(); return; }
-    submit.disabled = true; status.textContent = 'Sending your signup…'; track('roundfolk_signup_started');
-  });
-  window.addEventListener('message', event => {
-    if (!frame || event.source !== frame.contentWindow || !['https://script.google.com', 'https://script.googleusercontent.com'].includes(event.origin) || !['parup-signup', 'roundfolk-signup'].includes(event.data?.type)) return;
-    if (event.data.status === 'success') { form.reset(); submit.disabled = false; status.textContent = 'You’re on the list. We’ll be in touch when The Fourth Club is ready.'; track('roundfolk_signup_completed'); }
-    else if (event.data.status === 'duplicate') { submit.disabled = false; status.textContent = 'You’re already on the list. We’ll be in touch when The Fourth Club is ready.'; track('roundfolk_signup_duplicate'); }
-    else { submit.disabled = false; status.textContent = 'We could not save that signup. Please check your connection and try again.'; track('roundfolk_signup_failed'); }
-  });
 })();
