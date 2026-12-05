@@ -198,14 +198,21 @@ check('store badge opens the disclosed launch signup form', () => {
   dialog.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
   assert.equal(dialog.querySelector('[type="submit"]').disabled, true);
   assert.equal(dialog.querySelector('.form-status').textContent, 'Sending your signup…');
+  w.dispatchEvent(new w.MessageEvent('message', {
+    source: w.document.createElement('iframe').contentWindow,
+    origin: 'https://script.google.com',
+    data: { type: 'roundfolk-signup', status: 'success' },
+  }));
+  assert.equal(dialog.querySelector('.form-status').textContent, 'Sending your signup…');
   const response = new w.MessageEvent('message', {
     source: w.document.querySelector('#signup-response').contentWindow,
-    origin: 'https://script.google.com',
+    origin: 'https://randomized-script.googleusercontent.com',
     data: { type: 'roundfolk-signup', status: 'success' },
   });
   w.dispatchEvent(response);
   assert.equal(dialog.querySelector('[type="submit"]').disabled, false);
   assert(dialog.querySelector('.form-status').textContent.includes('You’re on the list'));
+  assert.match(fs.readFileSync(path.join(dir, 'site.js'), 'utf8'), /changing googleusercontent origin/);
   w.close();
 });
 

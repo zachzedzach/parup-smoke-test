@@ -217,6 +217,7 @@
     const status = form.querySelector('.form-status');
     const submit = form.querySelector('button[type="submit"]');
     const frame = document.getElementById(form.getAttribute('target'));
+    let responseTimer;
     if (source) source.value = signupSource(form);
     if (endpoint) { form.action = endpoint; if (submit) submit.disabled = false; if (status) status.textContent = ''; }
     else if (submit) submit.disabled = true;
@@ -225,11 +226,19 @@
       if (!form.reportValidity()) { event.preventDefault(); return; }
       if (submit) submit.disabled = true;
       if (status) status.textContent = 'Sending your signup…';
+      window.clearTimeout(responseTimer);
+      responseTimer = window.setTimeout(() => {
+        if (submit) submit.disabled = false;
+        if (status) status.textContent = 'We couldn’t confirm the response. If you submitted, your email may already be on the list. Please wait a moment before trying again.';
+      }, 20000);
       track('roundfolk_signup_started', { signup_location: 'launch_dialog' });
     });
     if (!frame) return;
     window.addEventListener('message', event => {
-      if (event.source !== frame.contentWindow || !['https://script.google.com', 'https://script.googleusercontent.com'].includes(event.origin) || !['parup-signup', 'roundfolk-signup'].includes(event.data?.type)) return;
+      // Apps Script may redirect the iframe response to a changing googleusercontent origin.
+      // The iframe source and the narrow response schema are the stable checks here.
+      if (event.source !== frame.contentWindow || !['parup-signup', 'roundfolk-signup'].includes(event.data?.type) || !['success', 'duplicate', 'error'].includes(event.data?.status)) return;
+      window.clearTimeout(responseTimer);
       if (event.data.status === 'success') { form.reset(); if (submit) submit.disabled = false; if (status) status.textContent = 'You’re on the list. We’ll be in touch when The Fourth Club is ready.'; track('roundfolk_signup_completed', { signup_location: 'launch_dialog' }); }
       else if (event.data.status === 'duplicate') { if (submit) submit.disabled = false; if (status) status.textContent = 'You’re already on the list. We’ll be in touch when The Fourth Club is ready.'; track('roundfolk_signup_duplicate'); }
       else { if (submit) submit.disabled = false; if (status) status.textContent = 'We could not save that signup. Please check your connection and try again.'; track('roundfolk_signup_failed'); }
