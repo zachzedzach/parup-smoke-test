@@ -126,7 +126,6 @@ function finishSetup(w, options = {}) {
     control.dispatchEvent(new w.Event('change', { bubbles: true }));
   }
   next(w); // results: setup ends on example golfer profiles
-  if (!options.stayOnGolfers) click(w, '[data-view="home"]');
 }
 
 function check(name, fn) {
@@ -494,14 +493,6 @@ check('Smoking includes smoker matches and hides public rounds from golfers who 
   assert.equal(w.document.querySelector('.visibility-settings>summary small').textContent, 'Anyone comfortable with smoking');
   assert(smoking.closest('label').textContent.includes('public rounds are visible to golfers comfortable with smoking'));
   next(w);
-  click(w, '[data-view="home"]');
-  assert(w.document.querySelector('[data-plan="casey"]'));
-  click(w, '[data-action="create-round"]');
-  click(w, '[data-action="post-round"]');
-  assert(w.document.body.textContent.includes('visible to anyone comfortable with smoking'));
-  click(w, '[data-action="preview-join"]');
-  assert(w.document.body.textContent.includes('Alex asked to join · example'));
-  assert(!w.document.body.textContent.includes('Jordan asked to join · example'));
   w.close();
 });
 
@@ -522,8 +513,6 @@ check('turning Smoking off restores smoke-free visibility and hides smoker match
   smoking.dispatchEvent(new w.Event('change', { bubbles: true }));
   next(w);
   assert(w.document.body.textContent.includes('Everyone'));
-  click(w, '[data-view="home"]');
-  assert(!w.document.querySelector('[data-plan="casey"]'));
   w.close();
 });
 
@@ -534,31 +523,10 @@ check('self-rating can be skipped and preferences say not set', () => {
   w.close();
 });
 
-check('completed profile leads to clear example groups and capacity copy', () => {
-  const w = app(); finishSetup(w, { courses: ['East Bay Golf Course'], days: ['Friday'], smoking: true });
-  assert.equal(w.document.querySelector('.preferences-content h1').textContent, 'Groups for your week');
-  assert(w.document.querySelector('.clubhouse-title').textContent.includes('These examples use your usual courses and times. They’re sample golfers; no real requests are sent.'));
-  assert.equal(w.document.querySelector('.golf-plan-card [data-request]').textContent, 'Ask to play');
-  assert(w.document.querySelector('.golf-plan-card').textContent.includes('East Bay Golf Course'));
-  assert.equal(w.document.querySelector('.group-seats small').textContent, 'Room for you');
-  assert(!w.document.body.textContent.includes('Need room for you'));
-  const casey = w.document.querySelector('[data-plan="casey"]');
-  assert.equal(casey.querySelectorAll('.group-seats > span').length, 4);
-  assert(casey.querySelector('.seat-golfer img').src.endsWith('pexels-19003912.webp'));
-  assert.equal(casey.querySelector('.group-seats').getAttribute('aria-label'), '1 golfer, 3 open spots');
-  click(w, '[data-request="casey"]');
-  click(w, '[data-reply="casey"]');
-  const acceptedCasey = w.document.querySelector('[data-plan="casey"]');
-  assert.equal(acceptedCasey.querySelector('.seat-you').textContent, 'S');
-  assert.equal(acceptedCasey.querySelector('.group-seats').getAttribute('aria-label'), '2 golfers, 2 open spots');
-  assert.equal(acceptedCasey.querySelector('.group-seats small').textContent, 'You’re in');
-  w.close();
-});
-
 check('app screens show a back arrow separate from reset and return to the prior view', () => {
   const w = app(); finishSetup(w);
   const homeBack = w.document.querySelector('[data-action=app-back]');
-  assert(homeBack, 'rounds screen should show a back arrow');
+  assert(homeBack, 'golfers screen should show a back arrow');
   assert.equal(homeBack.getAttribute('aria-label'), 'Back');
   assert(w.document.querySelector('[data-action=reset]'), 'reset remains a separate control');
   click(w, '[data-action=app-back]');
@@ -570,12 +538,21 @@ check('app screens show a back arrow separate from reset and return to the prior
   assert.equal(w.document.querySelector('.preference-sections') !== null, true);
   assert(w.document.querySelector('[data-action=app-back]'), 'preferences should show a back arrow');
   click(w, '[data-action=app-back]');
-  assert.equal(w.document.querySelector('.clubhouse-title h1').textContent, 'Groups for your week');
+  assert.equal(w.document.querySelector('.clubhouse-title h1').textContent, 'Golfers for you');
 
   click(w, '[data-view=saved]');
   assert(w.document.querySelector('[data-action=app-back]'), 'saved rounds should show a back arrow');
   click(w, '[data-action=app-back]');
-  assert.equal(w.document.querySelector('.clubhouse-title h1').textContent, 'Groups for your week');
+  assert.equal(w.document.querySelector('.clubhouse-title h1').textContent, 'Golfers for you');
+  w.close();
+});
+
+check('the tab bar has Games and no Rounds tab', () => {
+  const w = app(); finishSetup(w);
+  const tabs = [...w.document.querySelectorAll('.preferences-tabs button')].map(b => b.textContent.trim());
+  assert(tabs.includes('Games'));
+  assert(!tabs.includes('Rounds'));
+  assert.equal(w.document.querySelector('[data-view="home"]'), null);
   w.close();
 });
 
@@ -583,98 +560,6 @@ check('sample rounds back arrow returns to the welcome screen', () => {
   const w = app(); click(w, '[data-action=sample]');
   click(w, '[data-action=app-back]');
   assert.equal(w.document.querySelector('.welcome-copy h1').textContent, 'There’s room for one more.');
-  w.close();
-});
-
-check('two-player preference hides plans without two open spots', () => {
-  const w = app(); finishSetup(w, { courses: ['Fox Hollow Golf Course'], days: ['Friday'], party: 'Me and 1 other' });
-  assert(w.document.querySelector('[data-plan="jordan"]'));
-  assert(!w.document.querySelector('[data-plan="alex"]'));
-  w.close();
-});
-
-check('no usual days produces a useful empty state rather than invented plans', () => {
-  const w = app(); finishSetup(w, { days: [] });
-  assert.equal(w.document.querySelectorAll('.golf-plan-card').length, 0);
-  assert(w.document.querySelector('.empty-partners').textContent.includes('Choose the days you usually play'));
-  w.close();
-});
-
-check('saved plans stay available without hiding the listing', () => {
-  const w = app(); click(w, '[data-action="sample"]');
-  click(w, '[data-save="jordan"]');
-  click(w, '[data-view="saved"]');
-  assert(w.document.querySelector('[data-plan="jordan"]'));
-  click(w, '[data-view="home"]');
-  assert(w.document.querySelector('[data-plan="jordan"]'));
-  assert(!w.document.querySelector('[data-pass]'));
-  w.close();
-});
-
-check('a mutual yes links to the selected course homepage', () => {
-  const w = app();
-  finishSetup(w, { courses: ['Sleepy Ridge Golf Course'], days: ['Saturday'], party: 'Me and 1 other' });
-  click(w, '[data-request="jordan"]');
-  assert.equal(w.document.querySelector('[data-request="jordan"]').textContent, 'Request sent');
-  assert(w.document.body.textContent.includes('Waiting for their answer'));
-  assert(!w.document.querySelector('.booking-next p'), 'waiting state should not show the removed explanatory copy');
-  assert([...w.__timers.values()].some(timer => timer.delay === 15000));
-  assert(!w.document.querySelector('.booking-next a'));
-  click(w, '[data-reply="jordan"]');
-  assert(![...w.__timers.values()].some(timer => timer.delay === 15000));
-  const booking = w.document.querySelector('.booking-next a');
-  assert(booking);
-  assert.equal(booking.href, 'https://www.sleepyridgegolf.com/');
-  assert.equal(booking.textContent.trim(), 'Visit course website');
-  assert(w.document.querySelector('.booking-next').textContent.includes('Visit the course website for details.'));
-  assert(w.document.querySelector('.booking-summary').textContent.includes('Sleepy Ridge Golf Course'));
-  assert(w.document.querySelector('.booking-summary').textContent.includes('Saturday'));
-  w.close();
-});
-
-check('East Bay links to Provo’s official homepage instead of calling the course', () => {
-  const w = app();
-  finishSetup(w, { courses: ['East Bay Golf Course'], days: ['Saturday'], smoking: true });
-  click(w, '[data-request="casey"]');
-  click(w, '[data-reply="casey"]');
-  const link = w.document.querySelector('.booking-next a');
-  assert.equal(link.href, 'https://www.provo.gov/');
-  assert.equal(link.textContent.trim(), 'Visit course website');
-  assert(!link.href.startsWith('tel:'));
-  w.close();
-});
-
-check('asking to play simulates the request and opens the launch email signup', () => {
-  const w = app();
-  finishSetup(w, { courses: ['East Bay Golf Course'], days: ['Friday'], smoking: true });
-  const gate = w.document.createElement('dialog');
-  gate.id = 'store-gate';
-  gate.innerHTML = '<input id="signup-source">';
-  w.document.body.append(gate);
-  w.HTMLDialogElement.prototype.showModal = function() { this.setAttribute('open', ''); };
-  w.ROUNDFOLK_CONFIG = {};
-  w.eval(fs.readFileSync(path.join(dir, 'site.js'), 'utf8'));
-  click(w, '[data-request="casey"]');
-  assert.equal(w.document.querySelector('[data-request="casey"]').textContent, 'Request sent');
-  assert(w.document.body.textContent.includes('Waiting for their answer'));
-  assert(!w.document.querySelector('.booking-next p'), 'waiting state should not show the removed explanatory copy');
-  assert.equal(gate.open, true);
-  assert.equal(w.document.querySelector('#signup-source').value, 'interactive_preview_get_app');
-  w.close();
-});
-
-check('example request is accepted after 15 seconds with a short celebration', () => {
-  const w = app();
-  finishSetup(w, { courses: ['East Bay Golf Course'], days: ['Friday'], smoking: true });
-  click(w, '[data-request="casey"]');
-  const pending = [...w.__timers.entries()].find(([, timer]) => timer.delay === 15000);
-  assert(pending);
-  w.__timers.delete(pending[0]);
-  pending[1].fn();
-  const card = w.document.querySelector('[data-plan="casey"]');
-  assert(card.textContent.includes('Both agreed to play · example'));
-  assert(card.querySelector('.seat-you'));
-  assert(card.querySelector('.acceptance-confetti'));
   w.close();
 });
 
@@ -691,18 +576,6 @@ check('every public or municipal course links to a website homepage', () => {
     assert(!/(foreupsoftware|chronogolf|membersports|golfrev|teeitup|tenfore|quick18|golfscape|golfpay|agilysys)/i.test(destination.hostname), `${course.name} should link to its own or operator website`);
   }
   assert(!w.FOURTH_COURSES.some(course => course.access === 'private' && w.document.querySelector(`[data-course="${course.name}"]`)));
-  w.close();
-});
-
-check('specific round planning is separate from usual weekly availability', () => {
-  const w = app(); finishSetup(w, { days: ['Saturday'] });
-  click(w, '[data-action="create-round"]');
-  assert(w.document.querySelector('.round-builder'));
-  assert.equal(w.document.querySelector('.round-builder h1').textContent, 'Plan a specific round');
-  assert(w.document.body.textContent.includes('Your usual playing schedule stays the same.'));
-  assert(w.document.querySelector('[data-round-field="date"]'));
-  assert(w.document.querySelector('[data-round-field="course"]'));
-  assert(w.document.querySelector('[data-round-field="start"]'));
   w.close();
 });
 
@@ -789,8 +662,8 @@ check('setup ends on example golfer profiles that fit and can be connected with'
   assert(w.document.querySelector('[data-golfer="g-maya"] .golfer-pending').textContent.includes('Request sent'));
   for (const [id, t] of [...w.__timers]) if (t.delay === 4000) { w.__timers.delete(id); t.fn(); }
   assert(w.document.querySelector('[data-golfer="g-maya"] .golfer-connected').textContent.includes('You and Maya are connected'));
-  click(w, '[data-golfer="g-maya"] [data-action="create-round"]');
-  assert(w.document.querySelector('.round-builder'), 'connected golfer leads to planning a round');
+  click(w, '[data-golfer="g-maya"] [data-game="host"]');
+  assert(w.document.querySelector('.host-game'), 'connected golfer leads to hosting a game');
   w.close();
 });
 
@@ -880,6 +753,9 @@ function signedInApp(db, setupBrowser) {
   return app(false, undefined, w => {
     w.ROUNDFOLK_CONFIG = { supabaseUrl: 'https://fake.test', supabaseKey: 'fake', webPushPublicKey: 'BKQMDUM1Ku9UE2LlswtV-hywJJVWtgeCNrky8ENObjPQlGspj9N6au2RfgOTz3HmPevtd3wXLKwcr60sYxyZSVo' };
     w.supabase = fakeSupabase(db);
+    w.__intervals = [];
+    w.setInterval = fn => { w.__intervals.push(fn); return w.__intervals.length; };
+    w.clearInterval = () => {};
     setupBrowser?.(w);
   });
 }
@@ -1036,6 +912,35 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
     await settle(w);
     assert.equal(db.signOuts, 1);
     assert.equal(w.document.querySelector('[data-logout-sheet]'), null);
+  });
+
+  await asyncCheck('setup asks for the bio once', async () => {
+    const w = app();
+    atStep(w, 0);
+    assert.equal(w.document.querySelectorAll('[data-input="bio"]').length, 1);
+  });
+
+  await asyncCheck('players see a red badge on Messages for replies they have not opened, and it clears when they read them', async () => {
+    const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [] };
+    db.messages = [
+      { sender: 'rosanna-user', player: 'player-1', body: 'Saturday works!', created_at: '2026-12-05T10:00:00Z' },
+      { sender: 'player-1', player: 'player-1', body: 'Want to play?', created_at: '2026-12-05T09:00:00Z' },
+    ];
+    const w = signedInApp(db);
+    db.auth('SIGNED_IN', { user: { id: 'player-1', email: 'player@example.test' } });
+    await settle(w);
+    const badge = () => w.document.querySelector('.preferences-tabs [data-msg-open] .nav-badge');
+    assert.equal(badge()?.textContent, '1');
+    assert.equal(badge().getAttribute('aria-label'), '1 new message');
+    click(w, '.preferences-tabs [data-msg-open]');
+    await settle(w);
+    click(w, '[data-msg-back]');
+    await settle(w);
+    assert.equal(badge(), null);
+    db.messages.unshift({ sender: 'rosanna-user', player: 'player-1', body: 'See you at 9', created_at: '2026-12-05T11:00:00Z' });
+    w.__intervals.forEach(fn => fn());
+    await settle(w);
+    assert.equal(badge()?.textContent, '1');
   });
 
   await asyncCheck('signed-in players can join a real game and host their own', async () => {
