@@ -1020,6 +1020,26 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
     assert.equal(w.document.querySelector('[data-msg-input]').value, 'This one fails', 'the draft stays so it can be resent');
   });
 
+  await asyncCheck('Enter sends a message on older iPhones without requestSubmit, and the owner never publishes a duplicate player card', async () => {
+    const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [], me: 'rosanna-user' };
+    db.messages = [{ sender: 'chs-user', player: 'chs-user', player_name: 'chs', body: 'no', created_at: '2026-12-02T06:51:08Z' }];
+    const w = signedInApp(db, w => { w.HTMLFormElement.prototype.requestSubmit = undefined; });
+    db.auth('SIGNED_IN', { user: { id: 'rosanna-user', email: 'r@example.test' } });
+    await settle(w);
+    assert.ok((db.deletes || []).some(d => d.table === 'player_cards' && d.filters.user_id === 'rosanna-user'), 'owner card is removed, not published');
+    assert.ok(!(db.upserts || []).some(u => u.table === 'player_cards'));
+    click(w, '.preferences-tabs [data-msg-open]');
+    await settle(w);
+    click(w, '[data-msg-thread="chs-user"]');
+    await settle(w);
+    input(w, '[data-msg-input]', 'Hi chs!');
+    w.document.querySelector('[data-msg-input]').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await settle(w);
+    const sent = (db.inserts || []).find(i => i.table === 'messages');
+    assert.ok(sent, 'Enter sent the reply');
+    assert.deepEqual({ player: sent.row.player, body: sent.row.body, name: sent.row.player_name }, { player: 'chs-user', body: 'Hi chs!', name: 'chs' });
+  });
+
   await asyncCheck('Preferences has Report a problem or give feedback; pressing Enter sends it with no email step', async () => {
     const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [] };
     const w = signedInApp(db);
