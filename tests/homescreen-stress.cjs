@@ -873,7 +873,7 @@ function fakeSupabase(db) {
     return api;
   };
   const rpc = (name, args) => { (db.rpcs ||= []).push({ name, args }); return Promise.resolve({ error: null }); };
-  return { createClient: () => ({ from, rpc, auth: { onAuthStateChange(fn) { db.auth = fn; } } }) };
+  return { createClient: () => ({ from, rpc, auth: { onAuthStateChange(fn) { db.auth = fn; }, signOut() { db.signOuts = (db.signOuts || 0) + 1; db.auth('SIGNED_OUT', null); return Promise.resolve({ error: null }); } } }) };
 }
 
 function signedInApp(db, setupBrowser) {
@@ -1013,6 +1013,29 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
     await settle(w);
     assert.match(w.document.getElementById('preferences-app').textContent, /expired or was already used/);
     assert.equal(w.location.hash, '');
+  });
+
+  await asyncCheck('Log out asks with in-app buttons (no browser pop-up): Stay logged in keeps you in, Log out signs you out', async () => {
+    const db = { owner: 'someone-else', card: null, profile: structuredClone(profile), updates: [] };
+    const w = signedInApp(db, w => { w.confirm = () => { throw new Error('browser confirm should not be used'); }; });
+    db.auth('SIGNED_IN', { user: { id: 'player-1', email: 'player@example.test' } });
+    await settle(w);
+    click(w, '[data-action="edit"]');
+    await settle(w);
+    click(w, '[data-logout]');
+    const sheet = w.document.querySelector('[data-logout-sheet] [role="alertdialog"]');
+    assert.ok(sheet, 'the in-app confirmation appears');
+    assert.match(sheet.textContent, /Log out of The Fourth Club on this device?/);
+    assert.equal(w.document.activeElement, w.document.querySelector('[data-logout-cancel]'));
+    click(w, '[data-logout-cancel]');
+    await settle(w);
+    assert.equal(w.document.querySelector('[data-logout-sheet]'), null);
+    assert.equal(db.signOuts || 0, 0);
+    click(w, '[data-logout]');
+    click(w, '[data-logout-confirm]');
+    await settle(w);
+    assert.equal(db.signOuts, 1);
+    assert.equal(w.document.querySelector('[data-logout-sheet]'), null);
   });
 
   await asyncCheck('signed-in players can join a real game and host their own', async () => {
