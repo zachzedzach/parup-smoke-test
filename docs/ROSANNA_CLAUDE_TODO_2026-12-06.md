@@ -1,5 +1,9 @@
 # Rosanna’s Claude — December 6 repo todo
 
+## Note from Zach
+
+I ran into this during late-night work last night while checking the site in Firefox. I know you may already be working on password recovery, so this is just a heads-up about the issue I hit in case it helps your work.
+
 ## Fix and verify password reset email
 
 Firefox showed “The reset email didn’t send. Please try again in a minute.” The failure is reproducible from the site’s password reset flow. `assets/homescreen.js` calls Supabase `resetPasswordForEmail` and currently replaces every error with the same generic message. The actual Supabase error has not yet been identified; do not assume a specific cause.
