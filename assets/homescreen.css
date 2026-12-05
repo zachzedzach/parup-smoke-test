@@ -878,3 +878,7 @@
 #preferences-app .feedback-box textarea{display:block;width:100%;box-sizing:border-box;min-height:96px;margin-bottom:10px;padding:12px;border:1px solid #d6d8d2;border-radius:12px;font:inherit;font-size:16px;resize:vertical}
 #preferences-app .feedback-note{margin:10px 0 0;font-size:14px;color:#b3261e}
 #preferences-app .feedback-note.ok{color:#176b50}
+
+/* While typing on the iPhone app, hide the tab bar so the keyboard never covers the text box */
+#preferences-app.is-typing .preferences-tabs{display:none}
+#preferences-app textarea,#preferences-app input{scroll-margin-block:24px 40px}

@@ -1017,6 +1017,26 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
     assert.equal(w.document.querySelector('.feedback-box a[href^="mailto:"]'), null, 'no email app step');
   });
 
+  await asyncCheck('typing on the iPhone app hides the tab bar and scrolls the text box into view above the keyboard', async () => {
+    const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [] };
+    const scrolled = [];
+    const w = signedInApp(db, w => { w.Element.prototype.scrollIntoView = function (options) { scrolled.push([this, options]); }; });
+    db.auth('SIGNED_IN', { user: { id: 'player-1', email: 'player@example.test' } });
+    await settle(w);
+    click(w, '[data-action="edit"]');
+    const app = w.document.getElementById('preferences-app');
+    const box = w.document.querySelector('[data-feedback-input]');
+    box.focus();
+    assert.ok(app.classList.contains('is-typing'), 'the tab bar hides while typing');
+    await settle(w);
+    assert.ok(scrolled.some(([el, options]) => el === box && options.block === 'center'), 'the text box scrolls into view');
+    box.blur();
+    await settle(w);
+    assert.ok(!app.classList.contains('is-typing'), 'the tab bar comes back after typing');
+    const stylesheet = fs.readFileSync(path.join(dir, 'assets/homescreen.css'), 'utf8');
+    assert.match(stylesheet, /#preferences-app\.is-typing \.preferences-tabs\{display:none\}/);
+  });
+
   await asyncCheck('players can add a profile photo from Preferences, and it goes on their card', async () => {
     const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [] };
     const w = signedInApp(db, w => { w.FOURTH_SHRINK_PHOTO = file => Promise.resolve(file); });
