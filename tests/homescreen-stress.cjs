@@ -994,6 +994,27 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
     w.close();
   });
 
+  await asyncCheck('a password reset link keeps players on Choose a new password, even after their profile loads', async () => {
+    const db = { owner: 'someone-else', card: null, profile: structuredClone(profile), updates: [] };
+    const w = signedInApp(db, w => w.history.replaceState(null, '', '/?homescreen=1#access_token=x&type=recovery'));
+    const session = { user: { id: 'player-1', email: 'player@example.test' } };
+    db.auth('INITIAL_SESSION', session);
+    db.auth('PASSWORD_RECOVERY', session);
+    await settle(w);
+    const text = w.document.getElementById('preferences-app').textContent;
+    assert.match(text, /Choose a new password/);
+    assert.doesNotMatch(text, /Golfers for you/);
+  });
+
+  await asyncCheck('an expired reset link says so and points players to Forgot your password', async () => {
+    const db = { owner: 'someone-else', card: null, profile: null, updates: [] };
+    const w = signedInApp(db, w => w.history.replaceState(null, '', '/?homescreen=1#error=access_denied&error_code=otp_expired'));
+    db.auth('INITIAL_SESSION', null);
+    await settle(w);
+    assert.match(w.document.getElementById('preferences-app').textContent, /expired or was already used/);
+    assert.equal(w.location.hash, '');
+  });
+
   await asyncCheck('signed-in players can join a real game and host their own', async () => {
     const db = { owner: 'rosanna-user', card: null, profile: { ...structuredClone(profile), name: 'Sam', courses: ['East Bay Golf Course'] }, updates: [], games: [
       { id: 'g1', host: 'zach-user', host_name: 'Zach', course: 'East Bay Golf Course', play_date: '2099-06-01', start_time: '08:00', holes: '18 holes', spots: 2, styles: ['Friendly competition', 'Just for fun'], note: 'Walking', game_players: [] },

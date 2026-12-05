@@ -37,6 +37,10 @@
  const emailKey='fourth_last_email';
  const lastEmail=()=>{try{return localStorage.getItem(emailKey)||''}catch{return ''}};
  const keepEmail=email=>{try{if(email)localStorage.setItem(emailKey,email)}catch{}};
+ // A password reset link signs the player in; keep them on the new-password screen until they save one.
+ const linkHash=new URLSearchParams(location.hash.slice(1));
+ let recovering=linkHash.get('type')==='recovery';
+ const linkError=linkHash.get('error_code');
  const webPushPublicKey=accountCfg.webPushPublicKey||'';
  let pushState='off',pushNotice='';
  const isInstalledWebApp=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
@@ -58,7 +62,7 @@
   if(error){authMode='login';view='auth';render();authNote('Your profile couldn’t load. Check your connection and reopen the app.');return}
   if(data&&data.data&&Object.keys(data.data).length)state=splitName({...structuredClone(defaults),...data.data});
   else{const draft=state.name&&!sampleMode?state:readDraft();state=draft?{...structuredClone(defaults),...draft}:sampleMode?structuredClone(defaults):state;if(state.name)await pushProfile()}
-  dropDraft();sampleMode=false;step=0;editing=false;await checkOwner();const openMessagesFromPush=new URLSearchParams(location.search).get('open')==='messages';view=openMessagesFromPush&&isOwner?'messages':state.complete||isOwner?'golfers':state.name?'setup':'welcome';render();if(pendingChat||openMessagesFromPush&&isOwner){pendingChat=false;openMessages()}
+  dropDraft();sampleMode=false;step=0;editing=false;await checkOwner();const openMessagesFromPush=new URLSearchParams(location.search).get('open')==='messages';if(recovering){authMode='reset';view='auth'}else view=openMessagesFromPush&&isOwner?'messages':state.complete||isOwner?'golfers':state.name?'setup':'welcome';render();if(pendingChat||openMessagesFromPush&&isOwner){pendingChat=false;openMessages()}
  }
  function authPage(){
   if(authMode==='reset')return `<div class="auth-page"><p class="eyebrow">THE FOURTH CLUB</p><h1>Choose a new password</h1><form class="auth-form" data-auth-form><input type="email" name="email" autocomplete="username" value="${esc(user?.email||'')}" hidden><label>New password<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><small>At least 8 characters.</small><p class="auth-message" role="alert" hidden></p><button class="pref-primary" type="submit">Save new password</button></form></div>`;
@@ -87,7 +91,7 @@
    if(password.length<8){authNote('Your password needs at least 8 characters.');return}
    authBusy=true;btn.disabled=true;authNote('');
    try{
-    if(authMode==='reset'){const {error}=await sb.auth.updateUser({password});if(error){authNote('Your new password couldn’t be saved. '+error.message);return}authMode='login';view=state.complete?'home':'welcome';render();return}
+    if(authMode==='reset'){const {error}=await sb.auth.updateUser({password});if(error){authNote('Your new password couldn’t be saved. '+error.message);return}recovering=false;authMode='login';view=state.complete||isOwner?'golfers':state.name?'setup':'welcome';render();return}
     if(authMode==='signup'){keepDraft();const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
      if(error){authNote(/registered|exists/i.test(error.message)?'That email already has an account. Tap “Already have an account? Log in”.':'Your account couldn’t be created. '+error.message);return}
      record('fourth_account_created');
@@ -99,10 +103,10 @@
    }finally{authBusy=false;if(btn.isConnected)btn.disabled=false}
   });
   sb.auth.onAuthStateChange((event,session)=>{
-   if(event==='PASSWORD_RECOVERY'&&session){user=session.user;authMode='reset';view='auth';setTimeout(render,0);return}
+   if(event==='PASSWORD_RECOVERY'&&session){recovering=true;user=session.user;authMode='reset';view='auth';setTimeout(render,0);return}
    if(session?.user?.email)keepEmail(session.user.email);
    if((event==='SIGNED_IN'||event==='INITIAL_SESSION')&&session&&(!user||user.id!==session.user.id)){const u=session.user;setTimeout(()=>loadAccount(u),0);return}
-   if(event==='INITIAL_SESSION'&&!session){setTimeout(render,0);loadFeatured();return}
+   if(event==='INITIAL_SESSION'&&!session){if(linkError){history.replaceState(null,'',location.pathname+location.search);authMode='login';view='auth';setTimeout(()=>{render();authNote('That link has expired or was already used. Type your email and tap Forgot your password to get a new one.')},0);return}setTimeout(render,0);loadFeatured();return}
    if(event==='SIGNED_OUT'){clearInterval(ownerTimer);ownerTimer=null;games=null;gamesError=false;hostDraft=null;user=null;isOwner=false;chat=null;inbox=null;msgDraft='';stopMsgPoll();dropDraft();for(const id of acceptanceTimers.keys())clearAcceptanceTimer(id);state=structuredClone(defaults);step=0;view='welcome';editing=false;authMode='login';setTimeout(render,0)}
   });
  }
