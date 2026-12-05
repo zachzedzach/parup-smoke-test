@@ -276,3 +276,65 @@ create policy "players read own direct messages" on public.direct_messages for s
   using (auth.uid() in (sender, recipient));
 create policy "players send direct messages" on public.direct_messages for insert to authenticated
   with check (sender = auth.uid() and recipient <> auth.uid());
+
+-- ---------------------------------------------------------------------------
+-- Feedback and problem reports (added Dec 5, 2026).
+-- Signed-in players send these from Preferences. Players can only add their
+-- own; nobody can read them through the app. Each one is emailed to the team
+-- automatically through Resend, using the API key saved in Supabase Vault
+-- under the name resend_api_key (Project Settings -> Vault). If that secret
+-- is missing, feedback is still saved here; it just isn't emailed.
+-- ---------------------------------------------------------------------------
+create table if not exists public.feedback (
+  id         bigint generated always as identity primary key,
+  user_id    uuid default auth.uid() references auth.users (id) on delete set null,
+  kind       text not null default 'feedback' check (kind in ('problem', 'feedback')),
+  message    text not null check (char_length(btrim(message)) between 1 and 2000),
+  first_name text not null default '' check (char_length(first_name) <= 60),
+  page       text not null default '' check (char_length(page) <= 60),
+  created_at timestamptz not null default now()
+);
+alter table public.feedback enable row level security;
+revoke all on public.feedback from anon;
+grant insert on public.feedback to authenticated;
+drop policy if exists "players send feedback" on public.feedback;
+create policy "players send feedback" on public.feedback for insert to authenticated
+  with check (user_id = auth.uid());
+
+create extension if not exists pg_net with schema extensions;
+
+create or replace function public.email_feedback()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  api_key text;
+  player_email text;
+  who text := coalesce(nullif(new.first_name, ''), 'A player');
+begin
+  select decrypted_secret into api_key from vault.decrypted_secrets where name = 'resend_api_key' limit 1;
+  if api_key is null then return new; end if;
+  select email into player_email from auth.users where id = new.user_id;
+  perform net.http_post(
+    url := 'https://api.resend.com/emails',
+    headers := jsonb_build_object('Authorization', 'Bearer ' || api_key, 'Content-Type', 'application/json'),
+    body := jsonb_strip_nulls(jsonb_build_object(
+      'from', 'The Fourth Club <noreply@thefourth.club>',
+      'to', jsonb_build_array('thefourthclubaces@gmail.com'),
+      'reply_to', player_email,
+      'subject', (case when new.kind = 'problem' then 'Problem report' else 'Feedback' end) || ' from ' || who,
+      'text', new.message || E'\n\n-- ' || who
+        || case when player_email is not null then ' (' || player_email || ')' else '' end
+        || E'\n' || (case when new.kind = 'problem' then 'Reported a problem' else 'Gave feedback' end)
+        || ' on ' || to_char(new.created_at at time zone 'America/Denver', 'Mon DD, YYYY at HH12:MI AM') || ' Mountain time'
+    ))
+  );
+  return new;
+end;
+$$;
+revoke all on function public.email_feedback() from public, anon, authenticated;
+drop trigger if exists feedback_email on public.feedback;
+create trigger feedback_email after insert on public.feedback
+  for each row execute function public.email_feedback();

@@ -994,6 +994,29 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
     assert.match(w.document.querySelector('[data-dm-open="zach-user"]').textContent, /You: Yes! 9am/);
   });
 
+  await asyncCheck('Preferences has Report a problem or give feedback; pressing Enter sends it with no email step', async () => {
+    const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [] };
+    const w = signedInApp(db);
+    db.auth('SIGNED_IN', { user: { id: 'player-1', email: 'player@example.test' } });
+    await settle(w);
+    click(w, '[data-action="edit"]');
+    const section = w.document.querySelector('.feedback-box');
+    assert.equal(section.querySelector('h2').textContent, 'Report a problem or give feedback to make the app better');
+    const problem = section.querySelector('[data-feedback-kind][value="problem"]');
+    problem.checked = true;
+    problem.dispatchEvent(new w.Event('change', { bubbles: true }));
+    await settle(w);
+    input(w, '[data-feedback-input]', '  The map would not load on Saturday.  ');
+    w.HTMLFormElement.prototype.requestSubmit ||= function () { this.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); };
+    w.document.querySelector('[data-feedback-input]').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await settle(w);
+    const sent = db.inserts.find(i => i.table === 'feedback');
+    assert.deepEqual({ ...sent.row }, { user_id: 'player-1', kind: 'problem', message: 'The map would not load on Saturday.', first_name: 'Rosanna', page: 'preferences' });
+    assert.match(w.document.querySelector('.feedback-note').textContent, /Thank you! Your message was sent/);
+    assert.equal(w.document.querySelector('[data-feedback-input]').value, '', 'the box clears after sending');
+    assert.equal(w.document.querySelector('.feedback-box a[href^="mailto:"]'), null, 'no email app step');
+  });
+
   await asyncCheck('players can add a profile photo from Preferences, and it goes on their card', async () => {
     const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [] };
     const w = signedInApp(db, w => { w.FOURTH_SHRINK_PHOTO = file => Promise.resolve(file); });

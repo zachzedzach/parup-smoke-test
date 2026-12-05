@@ -865,3 +865,16 @@
 #preferences-app .photo-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 #preferences-app .photo-upload:focus-within{outline:3px solid #176b50;outline-offset:2px}
 #preferences-app .photo-note{margin:-6px 0 14px;font-size:13px;color:#4f5a4b}
+
+/* Feedback and problem reports in Preferences */
+#preferences-app .feedback-box{margin:22px 0 8px;padding:18px 16px;border-radius:18px;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+#preferences-app .feedback-box h2{margin:0 0 12px;font-size:17px;line-height:1.3;color:#20241f}
+#preferences-app .feedback-kinds{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+#preferences-app .feedback-kinds label{position:relative;display:inline-flex}
+#preferences-app .feedback-kinds input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+#preferences-app .feedback-kinds span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;background:#efefec;color:#20241f;font-size:14px;font-weight:600}
+#preferences-app .feedback-kinds input:checked+span{background:#176b50;color:#fff}
+#preferences-app .feedback-kinds input:focus-visible+span{outline:3px solid #176b50;outline-offset:2px}
+#preferences-app .feedback-box textarea{display:block;width:100%;box-sizing:border-box;min-height:96px;margin-bottom:10px;padding:12px;border:1px solid #d6d8d2;border-radius:12px;font:inherit;font-size:16px;resize:vertical}
+#preferences-app .feedback-note{margin:10px 0 0;font-size:14px;color:#b3261e}
+#preferences-app .feedback-note.ok{color:#176b50}
