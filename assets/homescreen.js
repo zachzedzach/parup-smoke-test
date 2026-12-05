@@ -45,7 +45,10 @@
  // Answers save to their Supabase profile; without Supabase loaded, the demo behaves as before.
  const accountCfg=window.ROUNDFOLK_CONFIG||{};
  const sb=window.supabase&&accountCfg.supabaseUrl&&accountCfg.supabaseKey?window.supabase.createClient(accountCfg.supabaseUrl,accountCfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
- let user=null,authMode='signup',authReturn='welcome',sampleMode=false,saveTimer=null,authBusy=false;
+ const emailKey='fourth_last_email';
+ const lastEmail=()=>{try{return localStorage.getItem(emailKey)||''}catch{return ''}};
+ const keepEmail=email=>{try{if(email)localStorage.setItem(emailKey,email)}catch{}};
+ let user=null,authMode=lastEmail()?'login':'signup',authReturn='welcome',sampleMode=false,saveTimer=null,authBusy=false;
  const draftKey='fourth_profile_draft';
  const keepDraft=()=>{try{if(state.name&&!sampleMode)localStorage.setItem(draftKey,JSON.stringify(state))}catch{}};
  const readDraft=()=>{try{return JSON.parse(localStorage.getItem(draftKey)||'null')}catch{return null}};
@@ -66,7 +69,7 @@
  function authPage(){
   if(authMode==='reset')return `<div class="auth-page"><p class="eyebrow">THE FOURTH CLUB</p><h1>Choose a new password</h1><form class="auth-form" data-auth-form><input type="email" name="email" autocomplete="username" value="${esc(user?.email||'')}" hidden><label>New password<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><small>At least 8 characters.</small><p class="auth-message" role="alert" hidden></p><button class="pref-primary" type="submit">Save new password</button></form>${authReturn==='preferences'?'<div class="auth-links"><button type="button" data-auth="later">Cancel</button></div>':''}</div>`;
   const up=authMode==='signup';
-  return `<div class="auth-page"><p class="eyebrow">THE FOURTH CLUB</p><h1>${up?'Save your profile':'Welcome back'}</h1><p class="pref-intro">${up?'Create an account so you never fill this in again. You’ll stay logged in on this device until you log out.':'Log in to pick up right where you left off.'}</p><form class="auth-form" data-auth-form><label>Email<input type="email" name="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required></label><label>Password<input type="password" name="password" autocomplete="${up?'new-password':'current-password'}" minlength="8" required></label>${up?'<small>At least 8 characters.</small>':''}<p class="auth-message" role="alert" hidden></p><button class="pref-primary" type="submit">${up?'Create account':'Log in'}</button></form><div class="auth-links"><button type="button" data-auth="switch">${up?'Already have an account? Log in':'New here? Create an account'}</button>${up?'':'<button type="button" data-auth="forgot">Forgot your password?</button>'}</div></div>`;
+  return `<div class="auth-page"><p class="eyebrow">THE FOURTH CLUB</p><h1>${up?'Save your profile':'Welcome back'}</h1><p class="pref-intro">${up?'Create an account so you never fill this in again. You’ll stay logged in on this device until you log out.':'Log in to pick up right where you left off.'}</p><form class="auth-form" data-auth-form><label>Email<input type="email" name="email" autocomplete="username" value="${esc(lastEmail())}" inputmode="email" autocapitalize="off" spellcheck="false" required></label><label>Password<input type="password" name="password" autocomplete="${up?'new-password':'current-password'}" minlength="8" required></label>${up?'<small>At least 8 characters.</small>':''}<p class="auth-message" role="alert" hidden></p><button class="pref-primary" type="submit">${up?'Create account':'Log in'}</button></form><div class="auth-links"><button type="button" data-auth="switch">${up?'Already have an account? Log in':'New here? Create an account'}</button>${up?'':'<button type="button" data-auth="forgot">Forgot your password?</button>'}</div></div>`;
  }
  function authNote(text,ok){const el=root.querySelector('.auth-message');if(!el)return;el.textContent=text;el.hidden=!text;el.classList.toggle('ok',!!ok)}
  function openAuth(mode){authReturn=view==='auth'?authReturn:view;authMode=mode;view='auth';render()}
@@ -101,6 +104,7 @@
   });
   sb.auth.onAuthStateChange((event,session)=>{
    if(event==='PASSWORD_RECOVERY'&&session){user=session.user;authMode='reset';view='auth';setTimeout(render,0);return}
+   if(session?.user?.email)keepEmail(session.user.email);
    if((event==='SIGNED_IN'||event==='INITIAL_SESSION')&&session&&(!user||user.id!==session.user.id)){const u=session.user;setTimeout(()=>loadAccount(u),0);return}
    if(event==='INITIAL_SESSION'&&!session){setTimeout(render,0);loadFeatured();return}
    if(event==='SIGNED_OUT'){playerCards=null;clearInterval(ownerTimer);ownerTimer=null;games=null;gamesError=false;hostDraft=null;user=null;isOwner=false;chat=null;inbox=null;msgDraft='';stopMsgPoll();dropDraft();for(const id of acceptanceTimers.keys())clearAcceptanceTimer(id);state=structuredClone(defaults);step=0;view='welcome';editing=false;authMode='login';setTimeout(render,0)}
