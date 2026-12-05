@@ -188,3 +188,64 @@ end;
 $$;
 revoke all on function public.join_game(uuid, text) from public, anon;
 grant execute on function public.join_game(uuid, text) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Player cards, profile photos and friends (added Dec 5, 2026).
+-- Every signed-in player gets a card like Rosanna's, built by their app from
+-- their own profile: first name, city, age (only if shown), pro or not, usual
+-- score, days, pace, courses, round style, bio and photo. Never birthday,
+-- gender, handicap or email. Only signed-in players can see cards.
+-- ---------------------------------------------------------------------------
+create table if not exists public.player_cards (
+  user_id    uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  card       jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.player_cards enable row level security;
+revoke all on public.player_cards from anon;
+grant select, insert, update, delete on public.player_cards to authenticated;
+drop policy if exists "players see player cards" on public.player_cards;
+drop policy if exists "players manage own card"  on public.player_cards;
+create policy "players see player cards" on public.player_cards for select to authenticated using (true);
+create policy "players manage own card"  on public.player_cards for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Profile photos live in a public "avatars" bucket. Each player can only add or
+-- remove files inside their own folder (named with their user id). 2 MB max.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = true, file_size_limit = 2097152,
+  allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
+drop policy if exists "players upload own photo" on storage.objects;
+drop policy if exists "players delete own photo" on storage.objects;
+create policy "players upload own photo" on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "players delete own photo" on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Friends: a player sends a request; the other player accepts. Either can remove it.
+-- Players only ever see friendships they are part of.
+create table if not exists public.friendships (
+  requester  uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  addressee  uuid not null references auth.users (id) on delete cascade,
+  status     text not null default 'pending' check (status in ('pending', 'accepted')),
+  created_at timestamptz not null default now(),
+  primary key (requester, addressee),
+  check (requester <> addressee)
+);
+alter table public.friendships enable row level security;
+revoke all on public.friendships from anon;
+grant select, insert, delete on public.friendships to authenticated;
+grant update (status) on public.friendships to authenticated;
+drop policy if exists "players see own friendships" on public.friendships;
+drop policy if exists "players send friend requests" on public.friendships;
+drop policy if exists "players accept requests to them" on public.friendships;
+drop policy if exists "players remove own friendships" on public.friendships;
+create policy "players see own friendships" on public.friendships for select to authenticated
+  using (auth.uid() in (requester, addressee));
+create policy "players send friend requests" on public.friendships for insert to authenticated
+  with check (requester = auth.uid() and status = 'pending');
+create policy "players accept requests to them" on public.friendships for update to authenticated
+  using (addressee = auth.uid()) with check (addressee = auth.uid() and status = 'accepted');
+create policy "players remove own friendships" on public.friendships for delete to authenticated
+  using (auth.uid() in (requester, addressee));

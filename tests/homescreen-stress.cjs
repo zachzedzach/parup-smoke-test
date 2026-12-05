@@ -732,10 +732,12 @@ function fakeSupabase(db) {
       if (q.op === 'delete') { (db.deletes ||= []).push({ table, filters: q.filters }); return { error: null }; }
       if (table === 'messages') return { data: db.messages || [], error: null };
       if (table === 'games') return { data: db.games || [], error: null };
+      if (table === 'player_cards') return { data: (db.players || []).filter(p => p.user_id !== q.filters.not_user_id), error: null };
+      if (table === 'friendships') return { data: db.friends || [], error: null };
       return { data: [], error: null };
     };
     const api = {
-      select() { return api; }, eq(k, v) { q.filters[k] = v; return api; }, gte() { return api; }, order() { return api; }, limit() { return api; },
+      select() { return api; }, eq(k, v) { q.filters[k] = v; return api; }, neq(k, v) { q.filters['not_' + k] = v; return api; }, gte() { return api; }, order() { return api; }, limit() { return api; },
       delete() { q.op = 'delete'; return api; },
       update(row) { q.op = 'update'; q.row = row; return api; },
       upsert(row, options) { (db.upserts ||= []).push({ table, row, options }); if (table === 'profiles') db.profile = row.data; return Promise.resolve({ error: null }); },
@@ -746,7 +748,11 @@ function fakeSupabase(db) {
     return api;
   };
   const rpc = (name, args) => { (db.rpcs ||= []).push({ name, args }); return Promise.resolve({ error: null }); };
-  return { createClient: () => ({ from, rpc, auth: { onAuthStateChange(fn) { db.auth = fn; }, signOut() { db.signOuts = (db.signOuts || 0) + 1; db.auth('SIGNED_OUT', null); return Promise.resolve({ error: null }); } } }) };
+  const storage = { from: bucket => ({
+    upload(path, blob, options) { (db.uploads ||= []).push({ bucket, path, options }); return Promise.resolve({ error: null }); },
+    getPublicUrl(path) { return { data: { publicUrl: `https://fake.test/storage/${bucket}/${path}` } }; },
+  }) };
+  return { createClient: () => ({ from, rpc, storage, auth: { onAuthStateChange(fn) { db.auth = fn; }, signOut() { db.signOuts = (db.signOuts || 0) + 1; db.auth('SIGNED_OUT', null); return Promise.resolve({ error: null }); } } }) };
 }
 
 function signedInApp(db, setupBrowser) {
@@ -912,6 +918,63 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
     await settle(w);
     assert.equal(db.signOuts, 1);
     assert.equal(w.document.querySelector('[data-logout-sheet]'), null);
+  });
+
+  await asyncCheck('every signed-in player appears as a real golfer card with photo, and players can add and accept friends', async () => {
+    const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [] };
+    db.players = [
+      { user_id: 'zach-user', card: { first: 'Zach', city: 'Provo', skill: 2, courses: ['Sleepy Ridge Golf Course'], days: ['Saturday'], bio: 'Weekend golfer.', photo: 'https://fake.test/storage/avatars/zach-user/1.jpg' } },
+      { user_id: 'maya-user', card: { first: 'Maya', city: 'Orem', courses: [], days: [] } },
+      { user_id: 'nina-user', card: { first: 'Nina', city: 'Lehi', courses: [], days: [] } },
+    ];
+    db.friends = [{ requester: 'nina-user', addressee: 'player-1', status: 'pending' }];
+    const w = signedInApp(db);
+    db.auth('SIGNED_IN', { user: { id: 'player-1', email: 'player@example.test' } });
+    await settle(w);
+    const zach = w.document.querySelector('[data-player="zach-user"]');
+    assert.ok(zach, 'Zach has a card');
+    assert.ok(zach.classList.contains('is-real'));
+    assert.match(zach.textContent, /Real golfer/);
+    assert.match(zach.textContent, /Weekend golfer\./);
+    assert.match(zach.textContent, /Plays Sleepy Ridge Golf Course/);
+    assert.equal(zach.querySelector('img.golfer-photo').getAttribute('src'), 'https://fake.test/storage/avatars/zach-user/1.jpg');
+    assert.equal(w.document.querySelector('[data-player="maya-user"] .golfer-initial').textContent, 'M', 'no photo shows an initial');
+    assert.equal(w.document.querySelector('[data-golfer="rosanna"]').nextElementSibling.dataset.player, 'zach-user', 'Rosanna first, then real players');
+    click(w, '[data-friend-add="zach-user"]');
+    await settle(w);
+    assert.deepEqual({ ...db.inserts.find(i => i.table === 'friendships').row }, { requester: 'player-1', addressee: 'zach-user' });
+    assert.match(w.document.querySelector('[data-player="zach-user"]').textContent, /Friend request sent · waiting for Zach/);
+    click(w, '[data-friend-accept="nina-user"]');
+    await settle(w);
+    const accept = db.updates.find(u => u.table === 'friendships');
+    assert.deepEqual({ ...accept.row }, { status: 'accepted' });
+    assert.deepEqual({ ...accept.filters }, { requester: 'nina-user', addressee: 'player-1' });
+    assert.match(w.document.querySelector('[data-player="nina-user"]').textContent, /You and Nina are friends/);
+  });
+
+  await asyncCheck('players can add a profile photo from Preferences, and it goes on their card', async () => {
+    const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [] };
+    const w = signedInApp(db, w => { w.FOURTH_SHRINK_PHOTO = file => Promise.resolve(file); });
+    db.auth('SIGNED_IN', { user: { id: 'player-1', email: 'player@example.test' } });
+    await settle(w);
+    click(w, '[data-action="edit"]');
+    const input = w.document.querySelector('[data-photo-input]');
+    assert.ok(input, 'Preferences has a photo upload');
+    assert.match(input.closest('label').textContent, /Add a profile photo/);
+    Object.defineProperty(input, 'files', { value: [new w.File(['x'], 'me.jpg', { type: 'image/jpeg' })] });
+    input.dispatchEvent(new w.Event('change', { bubbles: true }));
+    await settle(w);
+    assert.equal(db.uploads.length, 1);
+    assert.equal(db.uploads[0].bucket, 'avatars');
+    assert.match(db.uploads[0].path, /^player-1\/\d+\.jpg$/, 'photos go in the player’s own folder');
+    const url = `https://fake.test/storage/avatars/${db.uploads[0].path}`;
+    assert.equal(db.profile.photo, url);
+    const card = db.upserts.filter(u => u.table === 'player_cards').pop();
+    assert.equal(card.row.user_id, 'player-1');
+    assert.equal(card.row.card.photo, url);
+    assert.equal(card.row.card.birthday, undefined, 'cards never include the birthday');
+    assert.equal(w.document.querySelector('.your-profile img').getAttribute('src'), url);
+    assert.match(w.document.querySelector('.photo-note').textContent, /Photo saved/);
   });
 
   await asyncCheck('setup asks for the bio once', async () => {

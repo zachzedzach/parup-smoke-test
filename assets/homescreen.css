@@ -858,3 +858,10 @@
 #preferences-app .logout-yes{min-height:50px;border:0;border-radius:14px;background:#b3261e;color:#fff;font-size:16px;font-weight:600}
 #preferences-app .logout-no{min-height:50px;border:0;border-radius:14px;background:#efefec;color:#20241f;font-size:16px;font-weight:600}
 #preferences-app .logout-yes:focus-visible,#preferences-app .logout-no:focus-visible{outline:3px solid #176b50;outline-offset:2px}
+
+/* Player cards without a photo, and profile photo upload */
+#preferences-app .golfer-initial{display:grid;place-items:center;background:#e1ead7;color:#526c3e;font-size:64px;font-weight:600}
+#preferences-app .photo-upload{display:inline-flex;align-items:center;min-height:44px;margin:-14px 0 14px;padding:0 16px;border-radius:12px;background:#efefec;color:#176b50;font-size:15px;font-weight:600;cursor:pointer}
+#preferences-app .photo-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#preferences-app .photo-upload:focus-within{outline:3px solid #176b50;outline-offset:2px}
+#preferences-app .photo-note{margin:-6px 0 14px;font-size:13px;color:#4f5a4b}
