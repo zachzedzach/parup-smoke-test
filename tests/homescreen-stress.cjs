@@ -734,14 +734,23 @@ function fakeSupabase(db) {
       if (table === 'games') return { data: db.games || [], error: null };
       if (table === 'player_cards') return { data: (db.players || []).filter(p => p.user_id !== q.filters.not_user_id), error: null };
       if (table === 'friendships') return { data: db.friends || [], error: null };
+      if (table === 'direct_messages') {
+        const rows = (db.dms || []).filter(m => m.sender === db.me || m.recipient === db.me);
+        const other = q.filters.or_other;
+        return { data: other ? rows.filter(m => m.sender === other || m.recipient === other).slice().reverse() : rows, error: null };
+      }
       return { data: [], error: null };
     };
     const api = {
-      select() { return api; }, eq(k, v) { q.filters[k] = v; return api; }, neq(k, v) { q.filters['not_' + k] = v; return api; }, gte() { return api; }, order() { return api; }, limit() { return api; },
+      select() { return api; }, eq(k, v) { q.filters[k] = v; return api; }, neq(k, v) { q.filters['not_' + k] = v; return api; }, or(expr) { q.filters.or_other = (expr.match(/sender\.eq\.([^,]+)/) || [])[1]; return api; }, gte() { return api; }, order() { return api; }, limit() { return api; },
       delete() { q.op = 'delete'; return api; },
       update(row) { q.op = 'update'; q.row = row; return api; },
       upsert(row, options) { (db.upserts ||= []).push({ table, row, options }); if (table === 'profiles') db.profile = row.data; return Promise.resolve({ error: null }); },
-      insert(row) { (db.inserts ||= []).push({ table, row }); return Promise.resolve({ error: null }); },
+      insert(row) {
+        (db.inserts ||= []).push({ table, row });
+        if (table === 'direct_messages') (db.dms ||= []).unshift({ ...row, sender: db.me, created_at: new Date().toISOString() });
+        return Promise.resolve({ error: null });
+      },
       maybeSingle() { return Promise.resolve(result()); },
       then(ok, fail) { return Promise.resolve(result()).then(ok, fail); },
     };
@@ -952,6 +961,39 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
     assert.match(w.document.querySelector('[data-player="nina-user"]').textContent, /You and Nina are friends/);
   });
 
+  await asyncCheck('players can message each other: Message button on every card, one inbox, unread badge, replies', async () => {
+    const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [], me: 'player-1' };
+    db.players = [{ user_id: 'zach-user', card: { first: 'Zach', city: 'Provo', courses: [], days: [], photo: 'https://fake.test/zach.jpg' } }];
+    db.dms = [{ sender: 'zach-user', recipient: 'player-1', sender_name: 'Zach', recipient_name: 'Rosanna', body: 'Hey, golf Saturday?', created_at: '2026-12-05T10:00:00Z' }];
+    const w = signedInApp(db);
+    db.auth('SIGNED_IN', { user: { id: 'player-1', email: 'player@example.test' } });
+    await settle(w);
+    const badge = () => w.document.querySelector('.preferences-tabs [data-msg-open] .nav-badge');
+    assert.equal(badge()?.textContent, '1', 'a new message from another player shows on the Messages tab');
+    assert.match(w.document.querySelector('[data-player="zach-user"] [data-dm-open]').textContent, /Message Zach/);
+    click(w, '.preferences-tabs [data-msg-open]');
+    await settle(w);
+    assert.ok(w.document.querySelector('[data-msg-featured]'), 'the chat with Rosanna is still in the inbox');
+    const row = w.document.querySelector('[data-dm-open="zach-user"]');
+    assert.match(row.textContent, /Zach/);
+    assert.match(row.textContent, /Hey, golf Saturday\?/);
+    assert.equal(row.querySelector('.nav-badge').textContent, '1');
+    click(w, '[data-dm-open="zach-user"]');
+    await settle(w);
+    assert.equal(w.document.querySelector('.chat-head h1').textContent, 'Zach');
+    assert.match(w.document.querySelector('.chat-list').textContent, /Hey, golf Saturday\?/);
+    input(w, '[data-msg-input]', 'Yes! 9am at Sleepy Ridge?');
+    w.document.querySelector('.chat-form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+    await settle(w);
+    const sent = db.inserts.find(i => i.table === 'direct_messages');
+    assert.deepEqual({ ...sent.row }, { recipient: 'zach-user', sender_name: 'Rosanna', recipient_name: 'Zach', body: 'Yes! 9am at Sleepy Ridge?' });
+    assert.match(w.document.querySelector('.chat-list').textContent, /Yes! 9am at Sleepy Ridge\?/);
+    click(w, '[data-msg-back]');
+    await settle(w);
+    assert.equal(badge(), null, 'reading the chat clears the badge');
+    assert.match(w.document.querySelector('[data-dm-open="zach-user"]').textContent, /You: Yes! 9am/);
+  });
+
   await asyncCheck('players can add a profile photo from Preferences, and it goes on their card', async () => {
     const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [] };
     const w = signedInApp(db, w => { w.FOURTH_SHRINK_PHOTO = file => Promise.resolve(file); });
@@ -996,6 +1038,8 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
     assert.equal(badge()?.textContent, '1');
     assert.equal(badge().getAttribute('aria-label'), '1 new message');
     click(w, '.preferences-tabs [data-msg-open]');
+    await settle(w);
+    click(w, '[data-msg-featured]');
     await settle(w);
     click(w, '[data-msg-back]');
     await settle(w);

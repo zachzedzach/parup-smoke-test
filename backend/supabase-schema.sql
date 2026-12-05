@@ -249,3 +249,30 @@ create policy "players accept requests to them" on public.friendships for update
   using (addressee = auth.uid()) with check (addressee = auth.uid() and status = 'accepted');
 create policy "players remove own friendships" on public.friendships for delete to authenticated
   using (auth.uid() in (requester, addressee));
+
+-- ---------------------------------------------------------------------------
+-- Direct messages between any two players (added Dec 5, 2026).
+-- Each player can only read conversations they are part of, and can only send
+-- as themselves. Only first names are stored with each message, never emails.
+-- ---------------------------------------------------------------------------
+create table if not exists public.direct_messages (
+  id             bigint generated always as identity primary key,
+  sender         uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  recipient      uuid not null references auth.users (id) on delete cascade,
+  sender_name    text not null default '' check (char_length(sender_name) <= 60),
+  recipient_name text not null default '' check (char_length(recipient_name) <= 60),
+  body           text not null check (char_length(btrim(body)) between 1 and 1000),
+  created_at     timestamptz not null default now(),
+  check (sender <> recipient)
+);
+create index if not exists direct_messages_sender    on public.direct_messages (sender, created_at);
+create index if not exists direct_messages_recipient on public.direct_messages (recipient, created_at);
+alter table public.direct_messages enable row level security;
+revoke all on public.direct_messages from anon;
+grant select, insert on public.direct_messages to authenticated;
+drop policy if exists "players read own direct messages" on public.direct_messages;
+drop policy if exists "players send direct messages"     on public.direct_messages;
+create policy "players read own direct messages" on public.direct_messages for select to authenticated
+  using (auth.uid() in (sender, recipient));
+create policy "players send direct messages" on public.direct_messages for insert to authenticated
+  with check (sender = auth.uid() and recipient <> auth.uid());
