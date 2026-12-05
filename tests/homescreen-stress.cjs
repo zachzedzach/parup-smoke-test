@@ -747,6 +747,7 @@ function fakeSupabase(db) {
       update(row) { q.op = 'update'; q.row = row; return api; },
       upsert(row, options) { (db.upserts ||= []).push({ table, row, options }); if (table === 'profiles') db.profile = row.data; return Promise.resolve({ error: null }); },
       insert(row) {
+        if (db.failInsert) return Promise.resolve({ error: { code: '42501', message: 'new row violates row-level security policy' } });
         (db.inserts ||= []).push({ table, row });
         if (table === 'direct_messages') (db.dms ||= []).unshift({ ...row, sender: db.me, created_at: new Date().toISOString() });
         return Promise.resolve({ error: null });
@@ -992,6 +993,31 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
     await settle(w);
     assert.equal(badge(), null, 'reading the chat clears the badge');
     assert.match(w.document.querySelector('[data-dm-open="zach-user"]').textContent, /You: Yes! 9am/);
+  });
+
+  await asyncCheck('analytics track whether players can message each other: sent, two-way replies, and failures with the reason', async () => {
+    const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [], me: 'player-1' };
+    db.players = [{ user_id: 'zach-user', card: { first: 'Zach', courses: [], days: [] } }];
+    db.dms = [{ sender: 'zach-user', recipient: 'player-1', sender_name: 'Zach', recipient_name: 'Rosanna', body: 'Golf Saturday?', created_at: '2026-12-05T10:00:00Z' }];
+    const events = [];
+    const w = signedInApp(db, w => { w.gtag = (type, name, params) => events.push({ name, params: { ...params } }); w.FOURTH_CLUB_ANALYTICS_ALLOWED = () => true; });
+    db.auth('SIGNED_IN', { user: { id: 'player-1', email: 'player@example.test' } });
+    await settle(w);
+    click(w, '[data-player="zach-user"] [data-dm-open]');
+    await settle(w);
+    const send = text => { input(w, '[data-msg-input]', text); w.document.querySelector('.chat-form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); };
+    send('Yes, 9am!');
+    await settle(w);
+    assert.deepEqual(events.find(e => e.name === 'message_sent').params, { conversation: 'player', role: 'player', reply: true });
+    assert.deepEqual(events.find(e => e.name === 'conversation_two_way').params, { conversation: 'player', role: 'player' });
+    db.failInsert = true;
+    send('This one fails');
+    await settle(w);
+    assert.deepEqual(events.find(e => e.name === 'message_failed').params, { conversation: 'player', role: 'player', reason: '42501' });
+    const shown = w.document.querySelector('.chat-error');
+    assert.equal(shown.hidden, false);
+    assert.match(shown.textContent, /didn’t send \(new row violates row-level security policy\)/);
+    assert.equal(w.document.querySelector('[data-msg-input]').value, 'This one fails', 'the draft stays so it can be resent');
   });
 
   await asyncCheck('Preferences has Report a problem or give feedback; pressing Enter sends it with no email step', async () => {

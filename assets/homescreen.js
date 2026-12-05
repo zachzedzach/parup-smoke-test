@@ -27,12 +27,12 @@
  if(standalone&&window.visualViewport){const vv=window.visualViewport;const fitViewport=()=>{root.style.height=Math.round(vv.height)+'px';root.style.transform=vv.offsetTop>0?`translateY(${Math.round(vv.offsetTop)}px)`:'';if(root.classList.contains('is-typing'))revealTyping()};vv.addEventListener('resize',fitViewport,{passive:true});vv.addEventListener('scroll',fitViewport,{passive:true});fitViewport()}
  if(standalone){let typingTimer=null;root.addEventListener('focusin',e=>{if(!typingField(e.target))return;clearTimeout(typingTimer);root.classList.add('is-typing');setTimeout(revealTyping,350)});root.addEventListener('focusout',e=>{if(!typingField(e.target))return;clearTimeout(typingTimer);typingTimer=setTimeout(()=>{if(!typingField(document.activeElement))root.classList.remove('is-typing')},150)})}
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const record=name=>{
+ const record=(name,extra)=>{
   if(typeof window.clarity==='function')window.clarity('event',name);
   if(typeof window.gtag!=='function'||(typeof window.FOURTH_CLUB_ANALYTICS_ALLOWED==='function'&&!window.FOURTH_CLUB_ANALYTICS_ALLOWED()))return;
   const gaEvents={fourth_app_preview_started:['app_preview_start',{}],fourth_app_setup_completed:['tutorial_complete',{}],fourth_account_created:['sign_up',{method:'email'}],fourth_account_login:['login',{method:'email'}],fourth_real_message_sent:['message_sent',{}],fourth_real_game_joined:['join_group',{}],fourth_real_game_hosted:['create_group',{}]};
   const [eventName,params]=gaEvents[name]||[name.startsWith('fourth_')?name.slice(7):name,{}];
-  window.gtag('event',eventName,params);
+  window.gtag('event',eventName,{...params,...(extra||{})});
  };
  let previewStarted=false;
  // Accounts: players sign in once and stay signed in on this device until they log out.
@@ -340,9 +340,9 @@ const field=(label,name,extra='')=>`<label class="pref-field">${label}<input dat
   // Enter now sends, like every texting app; Shift+Enter still adds a line.
   root.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.shiftKey||e.isComposing||!e.target.matches('[data-msg-input]'))return;e.preventDefault();e.target.form?.requestSubmit()});
   root.addEventListener('submit',async e=>{if(!e.target.matches('[data-msg-form]'))return;e.preventDefault();const box=e.target.querySelector('[data-msg-input]'),btn=e.target.querySelector('[type=submit]'),body=box.value.trim();if(!body||!chat||btn.disabled)return;btn.disabled=true;
-   const {error}=chat.kind==='dm'?await sb.from('direct_messages').insert({recipient:chat.other,sender_name:(firstOnly(state.name)||'Golfer').slice(0,60),recipient_name:firstOnly(chat.name||'').slice(0,60),body:body.slice(0,1000)}):await sb.from('messages').insert({golfer:featured.id,player:chat.player,player_name:firstOnly(isOwner?chat.name:state.name).slice(0,60),body:body.slice(0,1000)});btn.disabled=false;
-   if(error){const err=root.querySelector('.chat-error');if(err){err.textContent='Your message didn’t send. Please try again.';err.hidden=false}console.warn('Send failed:',error.message);return}
-   msgDraft='';box.value='';record('fourth_real_message_sent');await refreshChat(true)});
+   const convo=chat.kind==='dm'?'player':'rosanna',twoWay=chat.msgs.some(m=>m.sender!==user.id);const {error}=chat.kind==='dm'?await sb.from('direct_messages').insert({recipient:chat.other,sender_name:(firstOnly(state.name)||'Golfer').slice(0,60),recipient_name:firstOnly(chat.name||'').slice(0,60),body:body.slice(0,1000)}):await sb.from('messages').insert({golfer:featured.id,player:chat.player,player_name:firstOnly(isOwner?chat.name:state.name).slice(0,60),body:body.slice(0,1000)});btn.disabled=false;
+   if(error){const err=root.querySelector('.chat-error');if(err){err.textContent='Your message didn’t send'+(error.message?` (${error.message})`:'')+'. Please try again.';err.hidden=false}msgDraft=body;record('fourth_message_failed',{conversation:convo,role:isOwner?'owner':'player',reason:String(error.code||error.message||'unknown').slice(0,100)});console.warn('Send failed:',error.message);return}
+   msgDraft='';box.value='';record('fourth_real_message_sent',{conversation:convo,role:isOwner?'owner':'player',reply:twoWay});if(twoWay)record('fourth_conversation_two_way',{conversation:convo,role:isOwner?'owner':'player'});await refreshChat(true)});
  }
  // Open games: a golfer hosts a tee time and anyone can join until it's full, with no approval step.
  // Real games live in Supabase (games + game_players); the Example games below are samples that join on this device only.
