@@ -1,10 +1,12 @@
 # Current status — December 5, 2026 (Meta signup optimization)
 
-The signup flow is live and verified: a test signup reached the confirmation state, and Meta Events Manager processed a browser `Lead` event. The updated Apps Script response handler is deployed as Version 3; the Pages deployment succeeded. The synthetic QA signup row was removed from the private `ParUp Smoke Test Signups` sheet and verified absent. The campaign “Creative testing | Images | Broad” was published on Dec 5: one campaign, one Utah ad set, and five ads. The ad set is enabled; Meta currently reports delivery as “Processing.” Optimization is website Leads, with a $200 lifetime cap and a Dec 8, 2026 end date. Check Ads Manager for delivery and spend; do not assume the cap will be fully spent.
+The campaign “Creative testing | Images | Broad” is published and enabled: one campaign, one Utah ad set, and five ads. Campaign budget is a $200 lifetime maximum through Dec 8, 2026. Meta’s latest status is “Processing”; spend and impressions are still $0, so delivery has not begun. Placements were saved as Facebook and Instagram Feeds, Stories, and Reels only; Threads and other placements are off, including limited spending on excluded placements.
+
+The ad set is configured for Website / Maximize number of leads and the “The Fourth Club Smoke Test” dataset’s Lead event. The signup flow completed in a test, and Events Manager’s Test Events feed processed a browser `Lead`. That is test traffic only: the dataset’s regular Overview shows no live event activity, its web-event setup is still 0% complete, and Ads Manager warns that no conversion events are set up. Thus Lead is selected, but live optimization-event recognition is not yet verified. Do not report this as a production event or market demand.
+
+The updated Apps Script response handler is deployed as Version 3; the Pages deployment succeeded. The synthetic QA signup row was removed from the private `ParUp Smoke Test Signups` sheet and verified absent. The $200 lifetime cap is a maximum, not a guarantee the campaign will spend it by the end date. No separate signup incentive or reward is configured.
 
 Firefox password recovery failed with “The reset email didn’t send. Please try again in a minute.” The actual Supabase error is unknown. See [Rosanna’s Claude todo for Dec 6](ROSANNA_CLAUDE_TODO_2026-12-06.md) for the investigation and verification checklist.
-
-The site signup and Meta Lead event are verified. Do not interpret a test event as market demand; evaluate paid results using actual signups. The $200 lifetime cap is a maximum, not a guarantee of spend.
 
 # Current handoff — December 4, 2026 (five-hypothesis ad campaign)
 
