@@ -1,10 +1,9 @@
 # Selected ad assets
 
-The transparent overlay PNGs are in [`overlays/png/`](overlays/png/): five selected concept overlays in two formats, plus a separate experimental Social Connection alternative, “Better than a coffee date.” Each is one movable graphic card with the original logo, Allo type, concept headline, supporting copy, and “A golf partner app” descriptor. There is no photo behind the card. Add one overlay on top of its matching photo in Photoshop or Canva and position it where it does not cover anyone.
+The standalone movable cards are in [`overlays/units/`](overlays/units/). Each PNG is cropped close to the card with a small transparent edge, so it can be positioned over a photo without dragging a full-screen transparent canvas. The full 1440 × 1800 and 1440 × 2560 canvases remain in [`overlays/png/`](overlays/png/) for placement alignment.
 
-- Total: 12 overlays (6 message versions × 2 placements)
-- Feed overlays: 1440 × 1800
-- Stories/Reels overlays: 1440 × 2560; the card stays within the working safe area
-- [Overlay review board](overlays/overlay-review-board.jpg)
+The set has five selected concepts plus an experimental Social Connection alternative, “Better than a coffee date.” That alternative uses “meet new people” under the brand. The Golf Girls card has a cream inlay behind the pink logo and wordmark. Card height now follows its copy, with a small bottom margin.
 
-The earlier full-image PNG and layered PSD experiments are separate from these overlays. The overlay builder is `exports/ads/build-selected-hits-overlays.py`.
+- [Compact card review board](overlays/overlay-unit-review-board.jpg)
+- [Full-canvas review board](overlays/overlay-review-board.jpg)
+- Feed: 1440 × 1800. Stories/Reels: 1440 × 2560; card content stays in the working safe area.
