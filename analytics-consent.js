@@ -1,5 +1,5 @@
 (() => {
-  const choiceKey = 'fourth_club_analytics_choice_v1';
+  const choiceKey = 'fourth_club_measurement_choice_v2';
   const panel = document.getElementById('analytics-consent');
   const acceptButton = document.getElementById('analytics-accept');
   const declineButton = document.getElementById('analytics-decline');
@@ -47,7 +47,7 @@
   function removeMeasurementCookies() {
     if (!window.location.hostname.endsWith('thefourth.club')) return;
     const names = document.cookie.split(';').map(cookie => cookie.trim().split('=')[0]);
-    const measurementCookies = names.filter(name => /^_(?:ga(?:_|$)|gid$|gat(?:_|$)|clck$|clsk$)/.test(name));
+    const measurementCookies = names.filter(name => /^_(?:ga(?:_|$)|gid$|gat(?:_|$)|clck$|clsk$|fbp$|fbc$)/.test(name));
     for (const name of measurementCookies) {
       document.cookie = `${name}=; Max-Age=0; Path=/; SameSite=Lax; Secure`;
       document.cookie = `${name}=; Max-Age=0; Path=/; Domain=.thefourth.club; SameSite=Lax; Secure`;
@@ -67,8 +67,27 @@
       analytics_Storage: granted ? 'granted' : 'denied',
       ad_Storage: 'denied',
     });
+    if (typeof window.fbq === 'function') window.fbq('consent', granted ? 'grant' : 'revoke');
     if (!granted) removeMeasurementCookies();
   }
+
+  function startMetaPixel() {
+    if (!window.FOURTH_CLUB_ANALYTICS_ALLOWED() || !config.metaPixelId || window.fbq) return;
+    (function (f, b, e, v, n, t, s) {
+      if (f.fbq) return;
+      n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+      if (!f._fbq) f._fbq = n;
+      n.push = n; n.loaded = true; n.version = '2.0'; n.queue = [];
+      t = b.createElement(e); t.async = true; t.src = v;
+      s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s);
+    })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+    window.fbq('consent', 'grant');
+    window.fbq('init', String(config.metaPixelId));
+    window.fbq('track', 'PageView');
+  }
+  window.FOURTH_CLUB_TRACK_SIGNUP = () => {
+    if (window.FOURTH_CLUB_ANALYTICS_ALLOWED() && typeof window.fbq === 'function') window.fbq('track', 'Lead');
+  };
 
   function startAnalytics() {
     if (!window.FOURTH_CLUB_ANALYTICS_ALLOWED()) return;
@@ -119,6 +138,7 @@
       }
     }
     updateLoadedConsent(true);
+    startMetaPixel();
     if (typeof window.clarity === 'function') {
       for (const [key, value] of Object.entries(campaignParams)) window.clarity('set', key, value);
     }
@@ -143,11 +163,9 @@
   });
 
   if (window.location.search) {
-    document.addEventListener('DOMContentLoaded', () => {
-      const query = new URLSearchParams(campaignParams).toString();
-      const cleanUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
-      window.history.replaceState(window.history.state, '', cleanUrl);
-    }, { once: true });
+    const query = new URLSearchParams(campaignParams).toString();
+    const cleanUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
+    window.history.replaceState(window.history.state, '', cleanUrl);
   }
 
   if (choice === 'granted') {

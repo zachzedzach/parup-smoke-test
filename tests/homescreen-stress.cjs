@@ -184,6 +184,8 @@ check('store badge opens the disclosed launch signup form', () => {
   const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
   const w = new JSDOM(html, { runScripts: 'outside-only', url: 'https://example.test/' }).window;
   w.ROUNDFOLK_CONFIG = { signupEndpoint: 'https://script.google.com/macros/s/test/exec' };
+  let metaLeadCount = 0;
+  w.FOURTH_CLUB_TRACK_SIGNUP = () => { metaLeadCount++; };
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
   w.IntersectionObserver = class { observe() {} };
   w.setInterval = () => 1;
@@ -212,6 +214,9 @@ check('store badge opens the disclosed launch signup form', () => {
   w.dispatchEvent(response);
   assert.equal(dialog.querySelector('[type="submit"]').disabled, false);
   assert(dialog.querySelector('.form-status').textContent.includes('You’re on the list'));
+  assert.equal(metaLeadCount, 1, 'confirmed launch signup fires one Meta Lead event');
+  w.dispatchEvent(new w.MessageEvent('message', { source: w.document.querySelector('#signup-response').contentWindow, origin: 'https://script.google.com', data: { type: 'roundfolk-signup', status: 'duplicate' } }));
+  assert.equal(metaLeadCount, 1, 'duplicate signup does not fire a conversion event');
   assert.match(fs.readFileSync(path.join(dir, 'site.js'), 'utf8'), /changing googleusercontent origin/);
   w.close();
 });

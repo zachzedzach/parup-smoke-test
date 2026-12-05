@@ -239,7 +239,7 @@
       // The iframe source and the narrow response schema are the stable checks here.
       if (event.source !== frame.contentWindow || !['parup-signup', 'roundfolk-signup'].includes(event.data?.type) || !['success', 'duplicate', 'error'].includes(event.data?.status)) return;
       window.clearTimeout(responseTimer);
-      if (event.data.status === 'success') { form.reset(); if (submit) submit.disabled = false; if (status) status.textContent = 'You’re on the list. We’ll be in touch when The Fourth Club is ready.'; track('roundfolk_signup_completed', { signup_location: 'launch_dialog' }); }
+      if (event.data.status === 'success') { form.reset(); if (submit) submit.disabled = false; if (status) status.textContent = 'You’re on the list. We’ll be in touch when The Fourth Club is ready.'; track('roundfolk_signup_completed', { signup_location: 'launch_dialog' }); window.FOURTH_CLUB_TRACK_SIGNUP?.(); }
       else if (event.data.status === 'duplicate') { if (submit) submit.disabled = false; if (status) status.textContent = 'You’re already on the list. We’ll be in touch when The Fourth Club is ready.'; track('roundfolk_signup_duplicate'); }
       else { if (submit) submit.disabled = false; if (status) status.textContent = 'We could not save that signup. Please check your connection and try again.'; track('roundfolk_signup_failed'); }
     });

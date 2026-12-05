@@ -26,7 +26,7 @@ Run `npm ci` followed by `npm test` to exercise the interactive app flow. GitHub
 - GitHub repository: `https://github.com/zachzedzach/parup-smoke-test`
 - Signup endpoint: Google Apps Script web app, configured in `index.html` so the form does not depend on a separate config script being loaded.
 - Signup destination: the team’s private Google Sheet (the existing sheet/project still uses the legacy ParUp name).
-- Microsoft Clarity and GA4 are configured behind an opt-in consent choice. The app preview and signup forms are masked in Clarity; email addresses and profile details are excluded from analytics. GA4 measurement ID: `G-P3Q9G7GEKH`.
+- Microsoft Clarity, GA4, and Meta Pixel are configured behind an opt-in consent choice. The app preview and signup forms are masked in Clarity; email addresses and profile details are excluded from analytics and Meta Pixel events. Meta Pixel reports page views and successful launch-list/app-account signups. GA4 measurement ID: `G-P3Q9G7GEKH`.
 - A synthetic `.invalid` test signup reached the private Sheet with `download_button_clicked` attribution; the test row was removed and confirmed absent. The live site’s form is connected. Analytics begins after visitors opt in; initial GA4 data may take up to 48 hours to appear.
 - The endpoint is public and accepts email submissions into the private Sheet; expect spam risk. Keep the Sheet private.
 

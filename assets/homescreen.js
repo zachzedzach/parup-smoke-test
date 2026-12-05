@@ -106,7 +106,7 @@
     if(authMode==='reset'){const {error}=await sb.auth.updateUser({password});if(error){authNote('Your new password couldn’t be saved. '+error.message);return}recovering=false;authMode='login';view=state.complete||isOwner?'golfers':state.name?'setup':'welcome';render();return}
     if(authMode==='signup'){keepDraft();const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
      if(error){authNote(/registered|exists/i.test(error.message)?'That email already has an account. Tap “Already have an account? Log in”.':'Your account couldn’t be created. '+error.message);return}
-     record('fourth_account_created');
+     record('fourth_account_created');window.FOURTH_CLUB_TRACK_SIGNUP?.();
      if(!data.session){authNote('Almost done! We emailed a link to '+email+'. Open it to finish, and your profile will be waiting.',true);return}
     }else{const {error}=await sb.auth.signInWithPassword({email,password});
      if(error){authNote(/confirm/i.test(error.message)?'Please open the link we emailed you first, then log in.':'That email and password don’t match. Please try again.');return}
