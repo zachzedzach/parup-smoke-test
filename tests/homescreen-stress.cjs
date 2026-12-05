@@ -144,7 +144,7 @@ check('homescreen skips loading marketing photos', () => {
 check('marketing rotates its photos on each visit and loads them efficiently', () => {
   const sourceText = fs.readFileSync(path.join(dir, 'site.js'), 'utf8');
   const photoLibrary = [...sourceText.matchAll(/'((?:assets\/pexels-golf\/)[^']+\.webp)'/g)].map(match => match[1]);
-  assert.equal(photoLibrary.length, 18);
+  assert.equal(photoLibrary.length, 30);
   assert.equal(new Set(photoLibrary).size, photoLibrary.length);
   for (const src of photoLibrary) assert(fs.existsSync(path.join(dir, src)));
   const rotationStore = {};

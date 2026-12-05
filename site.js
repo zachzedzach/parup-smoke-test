@@ -18,6 +18,18 @@
     'assets/pexels-golf/pexels-40558711.webp',
     'assets/pexels-golf/pexels-6542471.webp',
     'assets/pexels-golf/pexels-19003912.webp',
+    'assets/pexels-golf/pexels-36818362.webp',
+    'assets/pexels-golf/pexels-32031154.webp',
+    'assets/pexels-golf/pexels-20762260.webp',
+    'assets/pexels-golf/pexels-2891910.webp',
+    'assets/pexels-golf/pexels-10463465.webp',
+    'assets/pexels-golf/pexels-32031151.webp',
+    'assets/pexels-golf/pexels-15686437.webp',
+    'assets/pexels-golf/pexels-1325668.webp',
+    'assets/pexels-golf/pexels-8218726.webp',
+    'assets/pexels-golf/pexels-28907788.webp',
+    'assets/pexels-golf/pexels-38890587.webp',
+    'assets/pexels-golf/pexels-38728231.webp',
   ];
   const photoRotationKey = 'fourth-club-photo-rotation';
   let photoStart = Math.floor(Math.random() * heroPhotos.length);

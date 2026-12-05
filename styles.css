@@ -106,7 +106,7 @@
 .store-badge{display:block;flex:0 0 auto;padding:0;border:0;background:transparent;line-height:0;cursor:pointer;transition:translate .18s ease,filter .18s ease}
 @media (hover: hover) and (pointer: fine){.store-badge:hover{translate:0 -3px;filter:drop-shadow(0 5px 0 #17141f24)}}
 .store-badge:focus-visible{outline:3px solid var(--violet);outline-offset:4px;border-radius:12px}
-.store-badge-art{position:relative;display:block;width:clamp(145px,16.2vw,220px);aspect-ratio:1884/627;overflow:hidden;border-radius:12px}
+.store-badge-art{position:relative;display:block;width:clamp(145px,16.2vw,220px);aspect-ratio:1884/627;overflow:hidden;border-radius:12px;clip-path:inset(2px round 10px)}
 .store-badge-art img{position:absolute;top:-208%;width:306%;max-width:none;height:auto;display:block}
 .app-store-art img{left:-51%}
 .google-play-art img{left:-155%}

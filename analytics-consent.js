@@ -4,14 +4,35 @@
   const acceptButton = document.getElementById('analytics-accept');
   const declineButton = document.getElementById('analytics-decline');
   const config = window.ROUNDFOLK_CONFIG || window.PARUP_CONFIG || {};
+  const campaignStorageKey = 'fourth_club_campaign_params_v1';
   const campaignParams = {};
   const allowedCampaignValue = /^[A-Za-z0-9_.-]{1,80}$/;
+  const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'];
 
-  for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
+  for (const key of campaignKeys) {
     const value = new URLSearchParams(window.location.search).get(key) || '';
     if (allowedCampaignValue.test(value)) campaignParams[key] = value;
   }
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(campaignStorageKey) || '{}');
+    for (const key of campaignKeys) {
+      if (!campaignParams[key] && allowedCampaignValue.test(saved[key] || '')) campaignParams[key] = saved[key];
+    }
+    if (Object.keys(campaignParams).length) window.sessionStorage.setItem(campaignStorageKey, JSON.stringify(campaignParams));
+  } catch {}
   window.FOURTH_CLUB_CAMPAIGN_PARAMS = campaignParams;
+
+  function preserveCampaignParams(link) {
+    if (!Object.keys(campaignParams).length || !link?.href) return;
+    try {
+      const url = new URL(link.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      for (const [key, value] of Object.entries(campaignParams)) if (!url.searchParams.has(key)) url.searchParams.set(key, value);
+      link.href = `${url.pathname}${url.search}${url.hash}`;
+    } catch {}
+  }
+  document.querySelectorAll('a[href]').forEach(preserveCampaignParams);
+  document.addEventListener('click', event => preserveCampaignParams(event.target.closest?.('a[href]')));
 
   let choice = null;
   let analyticsStarted = false;
