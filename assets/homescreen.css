@@ -798,6 +798,12 @@
 #preferences-app .golfer-error{margin:0;color:#9D3F4D;font-size:14px;font-weight:600}
 /* Messages: Rosanna's inbox and chats */
 #preferences-app .inbox-list{display:grid;gap:8px;margin-top:8px}
+#preferences-app .push-settings{display:grid;gap:10px;margin:12px 0;padding:14px;border:1px solid #d8e5db;border-radius:14px;background:#f2f7f1}
+#preferences-app .push-settings>div{display:grid;gap:4px}
+#preferences-app .push-settings b{font-size:13px}
+#preferences-app .push-settings small{color:#58655d;font-size:11px;line-height:1.4}
+#preferences-app .push-settings .push-notice{color:#176b50;font-weight:650}
+#preferences-app .push-toggle{justify-self:start;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:#176b50;color:#fff;font:inherit;font-size:12px;font-weight:700}
 #preferences-app .inbox-row{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;width:100%;padding:12px;border:0;border-radius:14px;background:#fff;text-align:left;color:#20241f;box-shadow:0 2px 10px #263b2110}
 #preferences-app .inbox-row b{display:block;font-size:16px}
 #preferences-app .inbox-row small{display:block;color:#6c6c70;font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -844,16 +850,3 @@
 #preferences-app[data-view=host-game] .preview-boundary{padding:10px 12px;border-radius:10px;background:#f2f4f1;font-size:13px;line-height:1.45;color:#636d65}
 #preferences-app[data-view=host-game] .round-error{color:#9D3F4D;font-size:14px;font-weight:600}
 #preferences-app[data-view=host-game] .setup-actions .pref-primary{background:#176b50}
-/* Dec 1: "Not sure? Work out your score range" quiz on the score step */
-#preferences-app .score-finder{margin:12px 0}
-#preferences-app .score-quiz{margin:10px 0;padding:0;border:0}
-#preferences-app .score-quiz legend{margin-bottom:6px;font-size:14px;font-weight:600;color:#26332b}
-#preferences-app .score-quiz label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:14px;color:#344b3f}
-#preferences-app .score-quiz input{width:18px;height:18px;margin:0;accent-color:#176b50}
-/* Dec 2: Rosanna can open a player's golf profile from the chat */
-#preferences-app .player-profile{border:1px solid #dfe3dc;border-radius:12px;background:#fff;padding:0 14px}
-#preferences-app .player-profile>summary{display:flex;align-items:center;justify-content:space-between;min-height:46px;cursor:pointer;color:#176b50;font-weight:600;list-style:none}
-#preferences-app .player-profile>summary svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;transition:transform 160ms ease-out}
-#preferences-app .player-profile[open]>summary svg{transform:rotate(90deg)}
-#preferences-app .player-profile[open]{display:grid;gap:10px;padding-bottom:14px}
-.app-logout{margin-left:auto;border:0;background:#f1eef5;color:#5f5669;border-radius:10px;min-height:36px;padding:8px 12px;font:600 13px Allo,system-ui,sans-serif;cursor:pointer}.preferences-header>span+.app-logout{margin-left:10px}.app-logout:focus-visible{outline:3px solid #4387f5;outline-offset:2px}

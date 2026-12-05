@@ -1,12 +1,12 @@
 # Current change — December 4, 2026 (store-first signup)
 
-The homepage hero keeps App Store and Google Play badges above the interactive preview and no longer asks for an email before the visitor clicks. Either badge opens the signup dialog; that dialog says the app is getting ready and offers one email containing the download link when available. Submissions still go to the private team Sheet with badge-platform attribution. The app is not currently listed in either store. The store-first funnel and other pending site updates are being published in the current GitHub Pages run; verify the live page when that run completes.
+The homepage hero keeps App Store and Google Play badges above the interactive preview and no longer asks for an email before the visitor clicks. Either badge opens the signup dialog; that dialog says the app is getting ready and offers one email containing the download link when available. Submissions still go to the private team Sheet with badge-platform attribution. The app is not currently listed in either store. Updated the hero signup checks and the README. Local checks: 52 homescreen checks, analytics consent checks, `node --check site.js`, and `git diff --check` pass. This change is local and has not been published.
 
 # Current change — December 3, 2026 (analytics consent)
 
 Built an opt-in analytics flow for Clarity session replay and GA4, a privacy details page, and privacy controls in the footer and app Preferences. Both services load only after consent; arbitrary query parameters are removed and only safe UTM campaign tags remain. Clarity masks the embedded app and signup forms. GA4 is configured for `www.thefourth.club` with measurement ID `G-P3Q9G7GEKH`; `generate_lead` and `sign_up` are key events. Event and user-level retention are set to 14 months. The optional Google account data-sharing settings and GA marketing emails are off.
 
-The event plan records CTA placement, signup starts and completions, section/scroll engagement, app setup, account creation/login, messaging, and real game actions. It excludes email and profile details. The website ID changes are being published with the store-first funnel; verify consent gating and events on the live site after deployment. Analytics reporting can take up to 48 hours to begin.
+The event plan records CTA placement, signup starts and completions, section/scroll engagement, app setup, account creation/login, messaging, and real game actions. It excludes email and profile details. The website ID changes are local and have not been published yet. Remaining steps: run the project checks, publish through GitHub Pages, then verify consent gating and events on the live site. Analytics reporting can take up to 48 hours to begin.
 
 # Current change — December 2, 2026 (iOS message notifications)
 

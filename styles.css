@@ -445,7 +445,7 @@
 @media(prefers-reduced-motion:reduce){.tee-tap-hand,.tee-tap-arrow,.tee-slot[data-slot^="Saturday"]:not(.is-selected){animation:none!important}}
 .touch-preview-note>span:nth-child(2),.touch-note-copy{display:grid;gap:4px;min-width:0}.touch-preview-note.is-dismissed{display:none}
 
-/* Use the supplied iPhone 17 Pro render as a transparent hardware bezel. */
+/* Use Zach's supplied iPhone 17 Pro render as a transparent hardware bezel. */
 .interactive-round.phone-preview{width:min(100%,390px);aspect-ratio:1350/2760;height:auto;box-sizing:border-box;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;filter:drop-shadow(0 18px 20px #251b362b);rotate:0deg;overflow:visible}
 .interactive-round.phone-preview::before,.interactive-round.phone-preview::after{content:none;display:none}
 .phone-frame-ui{position:absolute;z-index:1;inset:1.9% 3.5%;display:flex;flex-direction:column;min-height:0;overflow:hidden;border-radius:11%/5.5%;background:#f8f8fa}
@@ -687,6 +687,22 @@ html.fullscreen-preview .preview-download-cta,html.homescreen-mode .preview-down
 @media(max-width:700px){.invite-section .store-badge{width:166px;max-width:100%}.invite-section .store-actions{gap:12px}.invite-section .invite-copy h2{font-size:48px}.invite-section .invite-copy p{font-size:17px}}
 .app-preview-stage>.interactive-round{grid-column:2;grid-row:1;align-self:center;justify-self:center}
 @media(max-width:700px){.app-preview-stage>.interactive-round{grid-column:auto;grid-row:auto}}
+
+/* Homepage launch signup: visible before the interactive preview, without an interrupting modal. */
+.hero-signup-form{max-width:560px;margin:24px 0 0;padding:18px 19px 14px;border:1px solid #d9d0bf;border-radius:18px 22px 17px 20px;background:#fffdf8;box-shadow:0 5px 0 #28211d12;color:var(--ink)}
+.hero-signup-copy{display:grid;gap:4px;margin-bottom:12px}
+.hero-signup-copy b{font-size:18px;letter-spacing:-.025em}
+.hero-signup-copy span{color:#625e64;font-size:13px;line-height:1.4}
+.hero-signup-fields{display:flex;gap:9px}
+.hero-signup-form input[type=email]{width:auto;flex:1;min-width:0;height:49px;padding:0 13px;border:1px solid #cfc7ba;border-radius:11px;background:#fff;color:var(--ink);font-size:15px}
+.hero-signup-form input[type=email]:focus{border-color:#176b50;outline:3px solid #176b5030;outline-offset:1px}
+.hero-signup-form .form-submit{width:auto;flex:none;min-height:49px;margin:0;padding-inline:16px;border-radius:11px;background:#176b50;box-shadow:none;font-size:13px}
+.hero-signup-form .form-submit:disabled{opacity:.58}
+.hero-signup-form .form-status{min-height:0;margin:8px 0 0;color:#31513c;font-size:12px}
+.hero-signup-form .privacy-note{margin:7px 0 0;color:#625e64;font-size:11px;line-height:1.35}
+.visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:700px){.hero-signup-form{margin-top:20px;padding:16px 15px 13px}.hero-signup-copy b{font-size:17px}.hero-signup-copy span{font-size:12px}.hero-signup-fields{flex-direction:column}.hero-signup-form input[type=email],.hero-signup-form .form-submit{width:100%;min-height:48px}.hero-signup-form .form-submit{font-size:14px}}
+@media(min-width:701px){.hero{min-height:max(680px,calc(100svh - 76px))}}
 
 /* Allo's per-letter weight wave keeps each line's measured width fixed. */
 .allo-wave-svg{display:block;max-width:100%;height:auto;overflow:visible;fill:currentColor}

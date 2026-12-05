@@ -1,6 +1,6 @@
 # Annotated iPhone feedback — November 19, 2026
 
-Source: supplied HEIC and PNG screenshots. Original files remain untouched. Reviewed a converted contact sheet and the full geographic-picker annotation. These captures show an older blue-control build; current shared-app source is the implementation authority.
+Source: Zach's IMG_5003–5010 HEIC screenshots, IMG_5014 HEIC and IMG_5015 PNG. Original files remain untouched. Reviewed a converted contact sheet and the full geographic-picker annotation. These captures show an older blue-control build; current shared-app source is the implementation authority.
 
 ## Changes
 

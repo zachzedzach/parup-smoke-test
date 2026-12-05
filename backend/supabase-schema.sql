@@ -99,6 +99,22 @@ create policy "read own conversation" on public.messages for select to authentic
 create policy "write own conversation" on public.messages for insert to authenticated
   with check (sender = auth.uid() and (player = auth.uid() or public.owns_golfer(golfer)));
 
+-- Each signed-in account can register push endpoints only for its own iPhone or browser.
+-- The service role reads these rows from the message push Edge Function.
+create table if not exists public.push_subscriptions (
+  endpoint     text primary key check (char_length(endpoint) <= 2048),
+  user_id      uuid not null references auth.users (id) on delete cascade,
+  subscription jsonb not null,
+  updated_at   timestamptz not null default now()
+);
+
+alter table public.push_subscriptions enable row level security;
+revoke all on public.push_subscriptions from anon;
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
+drop policy if exists "players manage own push endpoints" on public.push_subscriptions;
+create policy "players manage own push endpoints" on public.push_subscriptions for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
 -- ---------------------------------------------------------------------------
 -- Open games (added Dec 1, 2026). A golfer hosts a tee time; any signed-in
 -- player can join until the open spots are full, with no approval step.
@@ -172,46 +188,3 @@ end;
 $$;
 revoke all on function public.join_game(uuid, text) from public, anon;
 grant execute on function public.join_game(uuid, text) to authenticated;
-
--- ---------------------------------------------------------------------------
--- Player profiles for Rosanna (added Dec 2, 2026). The featured golfer can see
--- the golf profile of each player who has messaged her: first name, city, age
--- (only if they show it), pro or not, usual score, handicap, days (never times),
--- courses, usual round, round preferences and bio. Never their last name,
--- email, date of birth or gender, which the app promises to keep private.
--- Nobody else can use this: it returns nothing unless you own the golfer.
--- ---------------------------------------------------------------------------
-create or replace function public.safe_age(birthday text)
-returns int language plpgsql immutable set search_path = '' as $$
-begin
-  if birthday !~ '^\d{4}-\d{2}-\d{2}$' then return null; end if;
-  return extract(year from age(current_date, birthday::date))::int;
-exception when others then return null;
-end;
-$$;
-revoke all on function public.safe_age(text) from public, anon;
-
-create or replace function public.player_cards(p_golfer text)
-returns table (player uuid, card jsonb)
-language sql stable security definer set search_path = '' as $$
-  select p.id, jsonb_build_object(
-    'name',     split_part(btrim(coalesce(p.data->>'name', '')), ' ', 1),
-    'city',     p.data->>'city',
-    'age',      case when coalesce(p.data->>'showAge', 'true') <> 'false' then public.safe_age(p.data->>'birthday') end,
-    'pro',      coalesce((p.data->>'pro')::boolean, false),
-    'skill',    p.data->'skill',
-    'handicap', p.data->>'handicap',
-    'days',     p.data->'days',
-    'courses',  p.data->'courses',
-    'party',    p.data->>'party',
-    'holes',    p.data->>'holes',
-    'pace',     p.data->>'pace',
-    'vibes',    p.data->'vibes',
-    'bio',      left(coalesce(p.data->>'bio', ''), 300)
-  )
-  from public.profiles p
-  where public.owns_golfer(p_golfer)
-    and exists (select 1 from public.messages m where m.golfer = p_golfer and m.player = p.id);
-$$;
-revoke all on function public.player_cards(text) from public, anon;
-grant execute on function public.player_cards(text) to authenticated;
