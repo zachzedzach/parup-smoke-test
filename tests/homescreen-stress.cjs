@@ -1040,6 +1040,28 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
     assert.deepEqual({ player: sent.row.player, body: sent.row.body, name: sent.row.player_name }, { player: 'chs-user', body: 'Hi chs!', name: 'chs' });
   });
 
+  await asyncCheck('tapping the Send button sends in every chat and in feedback (the page is not redrawn first)', async () => {
+    const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [], me: 'rosanna-user' };
+    db.messages = [{ sender: 'chs-user', player: 'chs-user', player_name: 'chs', body: 'no', created_at: '2026-12-02T06:51:08Z' }];
+    const w = signedInApp(db);
+    db.auth('SIGNED_IN', { user: { id: 'rosanna-user', email: 'r@example.test' } });
+    await settle(w);
+    click(w, '.preferences-tabs [data-msg-open]');
+    await settle(w);
+    click(w, '[data-msg-thread="chs-user"]');
+    await settle(w);
+    input(w, '[data-msg-input]', 'Tapped Send');
+    click(w, '.chat-form [type="submit"]');
+    await settle(w);
+    assert.ok((db.inserts || []).some(i => i.table === 'messages' && i.row.body === 'Tapped Send'), 'chat Send button sent the message');
+    click(w, '[data-action="edit"]');
+    await settle(w);
+    input(w, '[data-feedback-input]', 'Tapped Send on feedback');
+    click(w, '.feedback-box [type="submit"]');
+    await settle(w);
+    assert.ok((db.inserts || []).some(i => i.table === 'feedback' && i.row.message === 'Tapped Send on feedback'), 'feedback Send button sent it');
+  });
+
   await asyncCheck('Preferences has Report a problem or give feedback; pressing Enter sends it with no email step', async () => {
     const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [] };
     const w = signedInApp(db);
