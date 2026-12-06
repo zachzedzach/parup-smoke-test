@@ -183,7 +183,9 @@ check('homepage presents app actions before asking for an email', () => {
 check('store badge opens the disclosed launch signup form', () => {
   const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
   const w = new JSDOM(html, { runScripts: 'outside-only', url: 'https://example.test/' }).window;
-  w.ROUNDFOLK_CONFIG = { signupEndpoint: 'https://script.google.com/macros/s/test/exec' };
+  w.ROUNDFOLK_CONFIG = { signupEndpoint: 'https://script.google.com/macros/s/test/exec', supabaseUrl: 'https://project.supabase.test/', supabaseKey: 'sb_publishable_test' };
+  const supabaseSaves = [];
+  w.fetch = (url, init) => { supabaseSaves.push({ url, init }); return Promise.resolve({ ok: true }); };
   let metaLeadCount = 0;
   w.FOURTH_CLUB_TRACK_SIGNUP = () => { metaLeadCount++; };
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
@@ -196,8 +198,12 @@ check('store badge opens the disclosed launch signup form', () => {
   w.document.querySelector('[data-store-platform="app_store"]').click();
   assert.equal(w.document.querySelector('#store-gate').open, true);
   assert.equal(dialog.querySelector('[name="source"]').value, 'store_badge_clicked_app_store');
-  dialog.querySelector('[type="email"]').value = 'golfer@example.test';
+  dialog.querySelector('[type="email"]').value = ' Golfer@Example.test ';
   dialog.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+  assert.equal(supabaseSaves.length, 1, 'launch signup is also saved to Supabase');
+  assert.equal(supabaseSaves[0].url, 'https://project.supabase.test/rest/v1/website_signups');
+  assert.equal(supabaseSaves[0].init.headers.apikey, 'sb_publishable_test');
+  assert.deepEqual(JSON.parse(supabaseSaves[0].init.body), { email: 'golfer@example.test', source: 'store_badge_clicked_app_store' });
   assert.equal(dialog.querySelector('[type="submit"]').disabled, true);
   assert.equal(dialog.querySelector('.form-status').textContent, 'Sending your signup…');
   const responseToken = dialog.querySelector('[name="response_token"]').value;

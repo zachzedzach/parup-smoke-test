@@ -338,3 +338,27 @@ revoke all on function public.email_feedback() from public, anon, authenticated;
 drop trigger if exists feedback_email on public.feedback;
 create trigger feedback_email after insert on public.feedback
   for each row execute function public.email_feedback();
+
+-- ---------------------------------------------------------------------------
+-- Website launch signups (added Dec 6, 2026).
+-- The "Notify me at launch" form on thefourth.club saves each email here as
+-- well as in the Google Sheet, so the whole team can see the list in the
+-- Supabase Table Editor (table: website_signups). Visitors can only add an
+-- email; nobody can read the list through the website or the app.
+-- Emails are stored lowercased; a repeat signup is rejected as a duplicate.
+-- ---------------------------------------------------------------------------
+create table if not exists public.website_signups (
+  id         bigint generated always as identity primary key,
+  email      text not null unique
+             check (char_length(email) between 3 and 254
+                    and email = lower(btrim(email))
+                    and email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'),
+  source     text not null default 'direct' check (char_length(source) <= 200),
+  created_at timestamptz not null default now()
+);
+alter table public.website_signups enable row level security;
+revoke all on public.website_signups from anon, authenticated;
+grant insert (email, source) on public.website_signups to anon, authenticated;
+drop policy if exists "visitors join the launch list" on public.website_signups;
+create policy "visitors join the launch list" on public.website_signups for insert to anon, authenticated
+  with check (true);

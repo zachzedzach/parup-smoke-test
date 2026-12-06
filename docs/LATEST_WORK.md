@@ -1,3 +1,9 @@
+# December 6, 2026 — launch signups saved to Supabase; homepage Supabase key restored
+
+Launch signups (“Notify me at launch”) now also save to the Supabase table `website_signups` (email lowercased, signup source, time), alongside the Google Sheet, so the whole team can see the list in the Supabase Table Editor. Visitors can only insert; reading through the website's key is denied. A failed or duplicate Supabase save never changes what the form shows. The table SQL is at the end of `backend/supabase-schema.sql` and was run in the project's SQL editor on Dec 6. Checked against the live project with an invalid email: the insert reached the table and was rejected by its email check (so no row was stored), and a read was refused.
+
+Found while testing: commit `2bff523` (Dec 5) shortened the homepage's inline `supabaseKey` to `sb_publishable_Uj5qlntFLM83TMb8KP2nPw_`, which Supabase rejects as “Invalid API key.” Every Supabase call from thefourth.club (sign-in, account creation, password reset, messages) used that key from then on. The full key from `config.js` is restored, and a test now checks the two match. This is the likely cause of the Firefox password-reset failure below; recheck the reset flow once this is live.
+
 # Current status — December 5, 2026 (Meta signup optimization)
 
 The campaign “Creative testing | Images | Broad” is active with one Utah ad set and five active ads; all switches are on. The campaign has a $200 lifetime maximum and ends Dec 8, 2026. Ads Manager Today view for Dec 5 (Mountain Time) shows $13.26 spent, 247 impressions, and reach of 208. Per-ad delivery: Golf Girls $5.63/94 impressions; Golf Crew $1.46/37; Wrong Crowd $1.04/29; Schedule $3.43/36; Social Connection $1.70/51. Meta has not attributed a Lead result to the campaign yet. Placements are Facebook and Instagram Feeds, Stories, and Reels only; Threads and other placements are off, including limited spending on excluded placements.

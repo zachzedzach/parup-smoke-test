@@ -163,6 +163,25 @@
   const config = window.ROUNDFOLK_CONFIG || window.PARUP_CONFIG || {};
   const forms = [...document.querySelectorAll('.signup-form')];
   const endpoint = String(config.signupEndpoint || '').trim();
+  const supabaseUrl = String(config.supabaseUrl || '').trim().replace(/\/+$/, '');
+  const supabaseKey = String(config.supabaseKey || '').trim();
+  // Also keep each launch signup in Supabase (table website_signups) so the whole team can see the list.
+  // Visitors can only insert; a duplicate or failed save never changes what the form shows.
+  function saveSignupToSupabase(form) {
+    if (!supabaseUrl || !supabaseKey || typeof fetch !== 'function') return;
+    if (String(form.querySelector('[name="website"]')?.value || '').trim()) return;
+    const email = String(form.querySelector('[name="email"]')?.value || '').trim().toLowerCase();
+    if (!email) return;
+    const source = String(form.querySelector('[name="source"]')?.value || 'direct').slice(0, 200);
+    try {
+      fetch(`${supabaseUrl}/rest/v1/website_signups`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { apikey: supabaseKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ email, source }),
+      }).catch(() => {});
+    } catch {}
+  }
   const sourceField = document.getElementById('signup-source');
   const responseToken = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
   const ctaClickedKey = 'roundfolk_early_access_cta_clicked';
@@ -227,6 +246,7 @@
     form.addEventListener('submit', event => {
       if (!endpoint) { event.preventDefault(); if (status) status.textContent = 'The signup form is being connected.'; return; }
       if (!form.reportValidity()) { event.preventDefault(); return; }
+      saveSignupToSupabase(form);
       if (submit) submit.disabled = true;
       if (status) status.textContent = 'Sending your signup…';
       window.clearTimeout(responseTimer);

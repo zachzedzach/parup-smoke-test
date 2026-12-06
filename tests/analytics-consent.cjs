@@ -56,6 +56,12 @@ for (const concept of ['golf_girls','golf_crew','golf_connection','wrong_crowd',
 assert.match(signupClient, /field\.value = signupSource\(form\)/);
 assert.match(signupClient, /status === 'success'.*FOURTH_CLUB_TRACK_SIGNUP/);
 assert.match(signupClient, /Object\.entries\(campaignParams\)/);
+// The homepage's inline Supabase key must be the full publishable key from config.js; a cut-off key breaks sign-in, password reset and launch signups.
+{
+  const inlineKey = (fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/supabaseKey: "([^"]+)"/) || [])[1];
+  const configKey = (fs.readFileSync(path.join(root, 'config.js'), 'utf8').match(/supabaseKey: "([^"]+)"/) || [])[1];
+  assert.ok(inlineKey && inlineKey === configKey, 'index.html supabaseKey matches config.js');
+}
 assert.match(signupBackend, /clean_\(values\.source\)/);
 assert.match(signupBackend, /'Source'\]/);
 
