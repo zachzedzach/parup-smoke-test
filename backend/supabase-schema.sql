@@ -362,3 +362,25 @@ grant insert (email, source) on public.website_signups to anon, authenticated;
 drop policy if exists "visitors join the launch list" on public.website_signups;
 create policy "visitors join the launch list" on public.website_signups for insert to anon, authenticated
   with check (true);
+
+-- ---------------------------------------------------------------------------
+-- Read receipts for the Messages badge (added Dec 8, 2026).
+-- When someone opens a chat, the app saves the time of the newest message they
+-- saw, so the red badge clears on every phone and computer they sign in on.
+-- thread is 'featured' (a player's chat with the featured golfer),
+-- 'owner:<player id>' (the featured golfer's chat with that player) or
+-- 'dm:<other player id>' (a chat between two players).
+-- Each account can only see and change its own rows.
+-- ---------------------------------------------------------------------------
+create table if not exists public.message_reads (
+  user_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  thread     text not null check (char_length(thread) between 1 and 80),
+  seen_at    timestamptz not null,
+  primary key (user_id, thread)
+);
+alter table public.message_reads enable row level security;
+revoke all on public.message_reads from anon;
+grant select, insert, update on public.message_reads to authenticated;
+drop policy if exists "players manage own read receipts" on public.message_reads;
+create policy "players manage own read receipts" on public.message_reads for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());

@@ -753,6 +753,7 @@ function fakeSupabase(db) {
       if (table === 'games') return { data: db.games || [], error: null };
       if (table === 'player_cards') return { data: (db.players || []).filter(p => p.user_id !== q.filters.not_user_id), error: null };
       if (table === 'friendships') return { data: db.friends || [], error: null };
+      if (table === 'message_reads') return { data: db.reads || [], error: null };
       if (table === 'direct_messages') {
         const rows = (db.dms || []).filter(m => m.sender === db.me || m.recipient === db.me);
         const other = q.filters.or_other;
@@ -764,7 +765,7 @@ function fakeSupabase(db) {
       select() { return api; }, eq(k, v) { q.filters[k] = v; return api; }, neq(k, v) { q.filters['not_' + k] = v; return api; }, or(expr) { q.filters.or_other = (expr.match(/sender\.eq\.([^,]+)/) || [])[1]; return api; }, gte() { return api; }, order() { return api; }, limit() { return api; },
       delete() { q.op = 'delete'; return api; },
       update(row) { q.op = 'update'; q.row = row; return api; },
-      upsert(row, options) { (db.upserts ||= []).push({ table, row, options }); if (table === 'profiles') db.profile = row.data; return Promise.resolve({ error: null }); },
+      upsert(row, options) { (db.upserts ||= []).push({ table, row, options }); if (table === 'profiles') db.profile = row.data; if (table === 'message_reads') { db.reads = (db.reads || []).filter(r => r.thread !== row.thread); db.reads.push({ thread: row.thread, seen_at: row.seen_at }); } return Promise.resolve({ error: null }); },
       insert(row) {
         if (db.failInsert) return Promise.resolve({ error: { code: '42501', message: 'new row violates row-level security policy' } });
         (db.inserts ||= []).push({ table, row });
@@ -1153,6 +1154,85 @@ async function asyncCheck(name, fn) { await fn(); passed++; console.log(`PASS ${
     const w = app();
     atStep(w, 0);
     assert.equal(w.document.querySelectorAll('[data-input="bio"]').length, 1);
+  });
+
+  await asyncCheck('Rosanna’s Messages badge clears once she opens a chat, even before she replies', async () => {
+    const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [], messages: [
+      { player: 'p1', player_name: 'Andrew', sender: 'p1', body: 'hello', created_at: '2026-12-01T10:00:00Z' },
+    ] };
+    const w = signedInApp(db);
+    db.auth('INITIAL_SESSION', { user: { id: 'rosanna-user', email: 'r@example.test' } });
+    await settle(w);
+    const badge = () => w.document.querySelector('.preferences-tabs [data-msg-open] .nav-badge');
+    assert.equal(badge()?.textContent, '1');
+    click(w, '.preferences-tabs [data-msg-open]');
+    await settle(w);
+    assert.equal(w.document.querySelector('[data-msg-thread="p1"] .nav-badge')?.textContent, '1', 'the unread chat is marked in her inbox');
+    click(w, '[data-msg-thread="p1"]');
+    await settle(w);
+    click(w, '[data-msg-back]');
+    await settle(w);
+    assert.equal(badge(), null, 'opening the chat clears the badge');
+    assert.equal(w.document.querySelector('[data-msg-thread="p1"] .nav-badge'), null);
+    db.messages.unshift({ player: 'p1', player_name: 'Andrew', sender: 'p1', body: 'still on?', created_at: '2026-12-01T11:00:00Z' });
+    w.__intervals.forEach(fn => fn());
+    await settle(w);
+    assert.equal(badge()?.textContent, '1', 'a newer message shows again');
+    w.close();
+  });
+
+  await asyncCheck('opening a chat on one device clears the badge on her other devices', async () => {
+    const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [], me: 'rosanna-user', messages: [
+      { player: 'p1', player_name: 'Andrew', sender: 'p1', body: 'hello', created_at: '2026-12-01T10:00:00Z' },
+    ], dms: [{ sender: 'zach-user', recipient: 'rosanna-user', sender_name: 'Zach', recipient_name: 'Rosanna', body: 'golf?', created_at: '2026-12-02T10:00:00Z' }] };
+    const signIn = () => db.auth('INITIAL_SESSION', { user: { id: 'rosanna-user', email: 'r@example.test' } });
+    const phone = signedInApp(db); signIn(); await settle(phone);
+    const computer = signedInApp(db); signIn(); await settle(computer);
+    const badge = w => w.document.querySelector('.preferences-tabs [data-msg-open] .nav-badge');
+    assert.equal(badge(computer)?.textContent, '2');
+    click(phone, '.preferences-tabs [data-msg-open]');
+    await settle(phone);
+    click(phone, '[data-msg-thread="p1"]');
+    await settle(phone);
+    click(phone, '[data-msg-back]');
+    await settle(phone);
+    click(phone, '[data-dm-open="zach-user"]');
+    await settle(phone);
+    assert.deepEqual(db.reads.map(r => r.thread).sort(), ['dm:zach-user', 'owner:p1'], 'both chats are saved as read');
+    computer.document.dispatchEvent(new computer.Event('visibilitychange'));
+    await settle(computer);
+    assert.equal(badge(computer), null, 'the computer’s badge clears too');
+    phone.close(); computer.close();
+  });
+
+  await asyncCheck('tapping the name circle in a chat opens that golfer’s profile, and Back returns to the chat', async () => {
+    const db = { owner: 'rosanna-user', card: null, profile: structuredClone(profile), updates: [], me: 'player-1' };
+    db.players = [{ user_id: 'zach-user', card: { first: 'Zach', name: 'Zach', city: 'Provo', bio: 'Weekend nine holes.', courses: [], days: [], photo: 'https://fake.test/zach.jpg' } }];
+    db.dms = [{ sender: 'zach-user', recipient: 'player-1', sender_name: 'Zach', recipient_name: 'Rosanna', body: 'Hey, golf Saturday?', created_at: '2026-12-05T10:00:00Z' }];
+    const w = signedInApp(db);
+    db.auth('SIGNED_IN', { user: { id: 'player-1', email: 'player@example.test' } });
+    await settle(w);
+    click(w, '.preferences-tabs [data-msg-open]');
+    await settle(w);
+    click(w, '[data-dm-open="zach-user"]');
+    await settle(w);
+    click(w, '[data-chat-profile]');
+    await settle(w);
+    const card = w.document.querySelector('[data-player="zach-user"]');
+    assert.ok(card, 'Zach’s card shows');
+    assert.match(card.textContent, /Weekend nine holes\./);
+    click(w, '[data-profile-back]');
+    await settle(w);
+    assert.equal(w.document.querySelector('.chat-head h1').textContent, 'Zach');
+    assert.match(w.document.querySelector('.chat-list').textContent, /Hey, golf Saturday\?/);
+    click(w, '.preferences-tabs [data-msg-open]');
+    await settle(w);
+    click(w, '[data-msg-featured]');
+    await settle(w);
+    click(w, '[data-chat-profile]');
+    await settle(w);
+    assert.match(w.document.querySelector('.golfer-card.is-real h2').textContent, /Rosanna/, 'the chat with Rosanna opens her card');
+    w.close();
   });
 
   await asyncCheck('players see a red badge on Messages for replies they have not opened, and it clears when they read them', async () => {
