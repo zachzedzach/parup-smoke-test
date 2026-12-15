@@ -17,6 +17,10 @@ Completing the six-screen profile leads directly to example golf groups. Choosin
 
 Run `npm ci` followed by `npm test` to exercise the interactive app flow. GitHub Actions runs the same checks on pushes and manual runs; the Pages deployment waits for the test job to pass.
 
+## Season Order Planner
+
+The separate [Season Order Planner](https://www.thefourth.club/planner/) is published with the site. Deployment details are in [docs/PLANNER_HOSTING.md](docs/PLANNER_HOSTING.md).
+
 ## Current setup
 
 - Site: `https://zachzedzach.github.io/parup-smoke-test/`

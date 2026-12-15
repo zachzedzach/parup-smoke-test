@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Season Order Planner</title>
+  <style>
+    /* avoid-ai-design-ignore-file: T7 — Chicago and Geneva are intentional classic Mac system faces; Helvetica and Arial keep the page legible when they are unavailable. */
+    :root {
+      color-scheme: light;
+      --desk: #c5c5c5;
+      --mac-yellow: #f4df78;
+      --mac-green: #315443;
+      --paper: #fff;
+      --ink: #111;
+      --mid: #555;
+      --rule: #aaa;
+      --soft: #eee;
+      --focus: #000;
+      font-family: Geneva, "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--desk);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+    body { min-width: 320px; margin: 0; background: var(--desk) url("classic-mac-checker.svg") repeat; background-size: 14px 14px; }
+    button, input, select { font: inherit; }
+    button, a, summary { touch-action: manipulation; }
+    button { cursor: pointer; }
+    .topbar { position: sticky; z-index: 5; top: 0; display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 18px; border-bottom: 1px solid #555; background: #fff; box-shadow: 0 2px #fff, 0 3px #777; }
+    .mac-menus { display: flex; align-items: stretch; height: 100%; }
+    .mac-menu { position: relative; }
+    .mac-menu > button { min-width: 42px; height: 100%; padding: 0 11px; border: 0; background: transparent; color: var(--ink); font-size: 14px; }
+    .mac-menu:first-child > button { min-width: 38px; font-size: 19px; }
+    .mac-menu:nth-child(2) > button { font-weight: 700; }
+    .mac-menu > button[aria-expanded="true"], .mac-menu > button:hover { background: #111; color: #fff; }
+    .mac-dropdown { position: absolute; top: 31px; left: 0; z-index: 8; min-width: 190px; padding: 4px 0; border: 1px solid var(--ink); background: #fff; box-shadow: 2px 3px #777; }
+    .mac-dropdown[hidden] { display: none; }
+    .mac-dropdown button { display: block; width: 100%; min-height: 36px; padding: 7px 14px; border: 0; background: #fff; color: var(--ink); text-align: left; font-size: 13px; }
+    .mac-dropdown button:hover, .mac-dropdown button:focus-visible { outline: 0; background: var(--ink); color: #fff; }
+    .topbar-name { font-family: Chicago, Geneva, sans-serif; font-size: 13px; font-weight: 700; }
+    .layout { position: relative; width: min(1280px, calc(100% - 56px)); margin: 22px auto 48px; border: 2px solid #555; outline: 1px solid #fff; background: var(--paper); box-shadow: 5px 6px rgba(0,0,0,.2); }
+    .desktop-icons { position: absolute; z-index: 0; top: 55px; right: 8px; display: grid; gap: 20px; justify-items: center; width: 80px; }
+    .desktop-icon { display: grid; justify-items: center; gap: 3px; width: 80px; padding: 4px; border: 0; background: transparent; color: #111; font-size: 11px; text-align: center; }
+    .desktop-icon svg { width: 34px; height: 34px; fill: #fff; stroke: #111; stroke-width: 2; shape-rendering: crispEdges; }
+    .desktop-icon span { background: #fff; padding: 2px; }
+    .desktop-icon:focus-visible { outline: 2px solid #111; }
+    .layout { z-index: 1; }
+    .layout[hidden] { display: none; }
+    .window-title { position: relative; display: flex; align-items: center; justify-content: center; height: 26px; border-bottom: 1px solid #111; background: repeating-linear-gradient(to bottom, #fff 0 1px, #999 1px 2px); font-family: Chicago, Geneva, sans-serif; font-size: 12px; font-weight: 700; cursor: move; touch-action: none; user-select: none; }
+    .window-title span { padding: 1px 8px; background: #fff; }
+    .window-close { position: absolute; left: 7px; width: 16px; height: 16px; padding: 0; border: 2px solid #111; background: #fff; cursor: pointer; }
+    main { padding: 28px clamp(20px, 4vw, 52px) 40px; }
+    .page-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: 8px 0 18px; border-bottom: 3px solid var(--ink); }
+    .brand-lockup { display: flex; align-items: center; gap: 16px; min-width: 0; }
+    .glowave-mark { display: block; flex: 0 0 auto; width: 68px; height: auto; padding: 4px; background: var(--ink); image-rendering: pixelated; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 5px; font-family: Chicago, Geneva, sans-serif; font-size: clamp(25px, 2.6vw, 34px); font-weight: 700; line-height: 1.08; letter-spacing: -.5px; }
+    .lead { max-width: 660px; margin: 0; color: #333; font-size: 16px; line-height: 1.45; }
+    .actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+    .save-status { width: 100%; color: var(--mid); text-align: right; font-size: 11px; }
+    .button { min-height: 40px; padding: 8px 13px; border: 1px solid var(--ink); border-right-color: #777; border-bottom-color: #777; background: #eee; color: var(--ink); font-size: 13px; font-weight: 700; }
+    .button.primary { border-color: var(--ink); background: var(--ink); color: #fff; }
+    .button:active { border-color: #777 #fff #fff #777; }
+    .button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(250px, .88fr); align-items: start; gap: clamp(18px, 2vw, 28px); margin-top: 20px; }
+    .input-column { display: grid; gap: 28px; min-width: 0; }
+    .panel { min-width: 0; }
+    .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 0 0 9px; border-bottom: 1px solid var(--ink); }
+    .panel-head h2 { margin: 0; font-family: Chicago, Geneva, sans-serif; font-size: 22px; line-height: 1.2; }
+    .panel-head p { margin: 0; color: var(--mid); font-size: 13px; line-height: 1.4; }
+    .group-title { grid-column: 1 / -1; margin: 4px 0 -4px; padding-top: 9px; border-top: 1px solid var(--rule); font-size: 14px; font-weight: 700; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; padding-top: 14px; }
+    .field { min-width: 0; }
+    .field:first-of-type:has(#incomeGoal) { padding: 12px; border: 2px solid var(--mac-green); background: #f1f6f1; }
+    .field:has(#incomeGoal) label { color: var(--mac-green); font-size: 16px; }
+    .field:has(#incomeGoal) input { border: 2px solid var(--mac-green); font-size: 21px; font-weight: 700; }
+    .field label, .field-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 14px; font-weight: 700; }
+    .field-unit { color: var(--mid); font-size: 12px; font-weight: 400; }
+    .field input, .field select, .decisionnote input { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid #777; border-radius: 0; background: #fff; color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; }
+    .field input:focus, .field select:focus, .decisionnote input:focus { outline: 2px solid #111; outline-offset: 1px; }
+    .wide { grid-column: 1 / -1; }
+    .season-mode { display: flex; gap: 0; margin: 0; padding: 0; border: 1px solid #777; }
+    .season-mode label { display: flex; flex: 1; align-items: center; gap: 7px; min-height: 40px; padding: 7px 10px; background: #fff; font-size: 13px; cursor: pointer; }
+    .season-mode label + label { border-left: 1px solid #777; }
+    .season-mode input, .choice input { accent-color: #111; }
+    .date-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .cost-group { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 13px 18px; margin: 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--rule); }
+    .cost-group-title { grid-column: 1 / -1; margin: 0; font-size: 14px; }
+    .validation { margin-top: 14px; padding: 10px 12px; border-left: 3px solid #111; background: #eee; font-size: 13px; line-height: 1.45; }
+    .validation[hidden] { display: none; }
+    .validation.warning { border-left-color: #666; }
+    .case-intro { margin: 12px 0 4px; color: #333; font-size: 14px; line-height: 1.45; }
+    .scenario-case { display: grid; grid-template-columns: minmax(110px, .32fr) minmax(0, 1fr); gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+    .scenario-case:last-of-type { border-bottom: 0; }
+    .case-entry label { display: block; margin-bottom: 6px; font-size: 15px; font-weight: 700; }
+    .case-entry input { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid #777; border-radius: 0; background: #fff; color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; }
+    .case-results { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 9px 12px; margin: 0; }
+    .case-results div { min-width: 0; }
+    .case-results dt { margin-bottom: 3px; color: var(--mid); font-size: 11px; line-height: 1.3; }
+    .case-results dd { margin: 0; overflow-wrap: anywhere; font-family: Monaco, "Courier New", monospace; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .case-results dd strong { font: inherit; }
+    .evidence { margin-top: 8px; border-top: 1px solid var(--rule); }
+    .evidence summary, .calc-details summary { min-height: 42px; padding: 11px 0; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .evidence-body { padding: 2px 0 10px; }
+    .evidence-body .fields { padding-top: 6px; }
+    .evidence-body .hint { margin: 6px 0 0; color: var(--mid); font-size: 12px; line-height: 1.4; }
+    .uncertainty-summary { margin: 12px 0 0; font-size: 13px; line-height: 1.45; }
+    .uncertainty-summary strong { display: block; margin-bottom: 4px; font-size: 15px; }
+    .results-column { position: sticky; top: 54px; min-width: 0; padding: 18px 20px; border: 2px solid var(--mac-green); background: #edf3ee; }
+    .results-column .panel-head { border-bottom-color: var(--mac-green); }
+    .results-column .panel-head h2 { color: var(--mac-green); }
+    .result-hero { padding: 15px 0 16px; border-bottom: 2px solid var(--mac-green); }
+    .result-hero .eyebrow { margin-bottom: 2px; color: var(--mid); font-size: 12px; }
+    .result-hero strong { display: block; font-family: Monaco, "Courier New", monospace; font-size: clamp(48px, 6vw, 68px); line-height: 1; letter-spacing: -3px; font-variant-numeric: tabular-nums; }
+    .result-hero small { display: block; margin-top: 5px; color: var(--mid); font-size: 13px; }
+    .pace-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; padding: 13px 0; border-bottom: 1px solid var(--rule); }
+    .pace-item { padding: 4px 0 8px; }
+    .pace-item span { display: block; color: var(--mid); font-size: 12px; }
+    .pace-item strong { display: block; margin-top: 2px; font-family: Monaco, "Courier New", monospace; font-size: 25px; font-variant-numeric: tabular-nums; }
+    .pace-item small { display: block; margin-top: 2px; color: var(--mid); font-size: 11px; }
+    .result-message { margin: 13px 0; padding: 10px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font-size: 14px; line-height: 1.45; }
+    .result-message.good { padding-left: 9px; border-left: 3px solid var(--ink); font-weight: 700; }
+    .result-message.warn, .result-message.bad { padding-left: 9px; border-left: 3px double var(--ink); font-weight: 700; }
+    /* Monochrome hierarchy: use position, scale, and contrast before accent color. */
+    :root { --paper: #fff; --desk: #c5c5c5; --rule: #777; --soft: #eee; --mac-green: #111; --mac-yellow: #fff; }
+    .layout { background: #fff; }
+    .page-head { padding: 20px; background: #fff; border-bottom: 3px solid #111; }
+    .brand-lockup { align-items: flex-start; }
+    .glowave-mark { background: #111; filter: grayscale(1); }
+    h1 { color: #111; }
+    .lead { color: #111; }
+    .input-column > .panel { padding: 18px; border: 2px solid #111; background: #fff; }
+    .input-column > .panel .panel-head { border-bottom: 2px solid #111; }
+    .group-title { margin-top: 10px; padding: 8px 9px; border: 0; background: #111; color: #fff; }
+    .fields { padding-top: 8px; }
+    .field:first-of-type:has(#incomeGoal) { border: 2px solid #111; background: #eee; }
+    .field:has(#incomeGoal) label { color: #111; }
+    .field:has(#incomeGoal) input { border: 2px solid #111; background: #fff; }
+    .scenario-case { padding: 14px 10px; border-bottom-color: #777; }
+    .scenario-case:nth-of-type(even) { background: #f3f3f3; }
+    .results-column { border: 2px solid #111; background: #111; color: #fff; }
+    .results-column .panel-head { border-bottom-color: #fff; }
+    .results-column .panel-head h2 { color: #fff; }
+    .results-column .panel-head p, .results-column .result-hero .eyebrow,
+    .results-column .result-hero small, .results-column .pace-item span,
+    .results-column .pace-item small, .results-column .calc-details p { color: #ddd; }
+    .result-hero { border-bottom-color: #fff; }
+    .pace-grid, .calc-details { border-color: #aaa; }
+    .results-column .result-message { border-color: #fff; }
+    .results-column .result-explainer { color: #eee; }
+    .decision-panel { padding: 18px; border: 2px solid #111; background: #f1f1f1; }
+    .decision-panel .panel-head { border-bottom: 2px solid #111; }
+    .calc-details { border-top: 1px solid var(--rule); }
+    .calc-details p { margin: 0 0 12px; color: #333; font-size: 12px; line-height: 1.5; }
+    .result-explainer { margin: 9px 0 0; font-size: 13px; line-height: 1.4; }
+    .decision-panel { margin-top: 28px; padding-top: 14px; border-top: 2px solid var(--ink); }
+    .decision-panel > p { margin: 5px 0 13px; color: var(--mid); font-size: 13px; }
+    .choices { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+    .choice { display: flex; align-items: flex-start; gap: 9px; min-height: 74px; padding: 12px; border: 1px solid #777; background: #fff; cursor: pointer; }
+    .choice:has(input:checked) { outline: 2px solid #111; outline-offset: -3px; background: #eee; }
+    .choice input { margin: 2px 0 0; }
+    .choice b { display: block; margin-bottom: 4px; font-size: 14px; }
+    .choice span span { color: #333; font-size: 12px; line-height: 1.4; }
+    .decisionnote { max-width: 620px; margin-top: 13px; }
+    .decisionnote label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 700; }
+    .status { min-height: 18px; margin-top: 7px; color: var(--mid); font-size: 12px; }
+    .print-meta { display: none; }
+    .print-dialog { width: min(440px, calc(100% - 28px)); padding: 0; border: 2px solid #111; border-radius: 0; background: #fff; color: #111; box-shadow: 6px 7px #777; }
+    .print-dialog::backdrop { background: rgba(0,0,0,.45); }
+    .print-dialog-head { padding: 10px 13px; border-bottom: 1px solid #111; background: repeating-linear-gradient(to bottom, #fff 0 1px, #bbb 1px 2px); font-family: Chicago, Geneva, sans-serif; font-weight: 700; }
+    .print-dialog-body { padding: 15px; }
+    .print-dialog-body p { margin: 0; font-size: 14px; line-height: 1.45; }
+    .print-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 980px) { .panel-head { display: block; } .panel-head p { margin-top: 4px; } .page-head { grid-template-columns: 1fr; gap: 14px; align-items: start; } .actions { justify-content: flex-start; } .save-status { text-align: left; } }
+    @media (max-width: 700px) { .workspace { grid-template-columns: 1fr; } .results-column { position: static; padding: 18px 20px; border: 2px solid var(--mac-green); } }
+    @media (max-width: 640px) {
+       .topbar { height: calc(48px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 8px 0; }
+      .mac-menu > button { min-width: 42px; min-height: 44px; }
+      .mac-dropdown { top: 43px; }
+      .mac-dropdown button { min-height: 44px; }
+      .topbar-name { font-size: 12px; }
+      .layout { width: calc(100% - 12px); margin: 10px auto 24px; }
+      main { padding: 18px 13px 25px; }
+      .page-head { grid-template-columns: 1fr; gap: 14px; align-items: start; }
+      .brand-lockup { align-items: flex-start; gap: 10px; }
+      .glowave-mark { width: 54px; }
+      h1 { font-size: 29px; }
+      .lead { font-size: 15px; }
+      .actions { justify-content: flex-start; }
+      .save-status { order: 3; width: auto; margin-right: auto; text-align: left; }
+      .fields { grid-template-columns: 1fr; gap: 12px; }
+      .wide, .group-title, .cost-group { grid-column: 1; }
+      .cost-group { grid-template-columns: 1fr; }
+      .cost-group-title { grid-column: 1; }
+      .date-fields { grid-template-columns: 1fr 1fr; }
+      .scenario-case { grid-template-columns: 1fr; gap: 10px; }
+      .case-entry { display: grid; grid-template-columns: 1fr minmax(90px, 130px); align-items: center; gap: 12px; }
+      .case-entry label { margin: 0; }
+      .case-results { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px 12px; }
+      .choices { grid-template-columns: 1fr; gap: 8px; }
+      .choice { min-height: 58px; }
+      .result-hero strong { font-size: 56px; }
+      .season-mode label { min-height: 44px; }
+    }
+    @media (pointer: coarse) { input, select { font-size: 16px !important; } }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    @media print {
+      body { background: #fff; }
+      .topbar, .desktop-icons, .window-title, .actions, .print-dialog, .decision-panel .status { display: none !important; }
+      .layout { width: 100%; margin: 0; border: 0; outline: 0; box-shadow: none; }
+      .layout { transform: none !important; }
+      main { padding: 0; }
+      .page-head { padding: 0 0 8px; }
+      .workspace { grid-template-columns: 1.1fr .9fr; gap: 18px; }
+      .results-column { padding-left: 18px; border-left: 1px solid #777; border-top: 0; }
+      .decision-panel { break-inside: avoid; }
+      .print-meta { display: block; margin: 4px 0 8px; font-size: 10pt; }
+      .evidence-body { display: none; }
+      input, select { border: 0 !important; padding-left: 0 !important; }
+      .choice { min-height: 0; }
+    }
+  </style>
+<body class="classic">
+  <header class="topbar">
+    <nav class="mac-menus" aria-label="Menu bar">
+      <div class="mac-menu"><button type="button" aria-label="Apple menu" aria-expanded="false"></button><div class="mac-dropdown" hidden><button type="button" data-action="about">About Season Order Planner…</button></div></div>
+      <div class="mac-menu"><button type="button" aria-expanded="false">File</button><div class="mac-dropdown" hidden><button type="button" data-action="print">Print Worksheet…</button><button type="button" data-action="reset">Reset Figures to 0</button><button type="button" data-action="examples">Example Numbers</button></div></div>
+      <div class="mac-menu"><button type="button" aria-expanded="false">Go</button><div class="mac-dropdown" hidden><button type="button" data-jump="economics">Season inputs</button><button type="button" data-jump="scenarios">Sales estimates</button><button type="button" data-jump="results">Required sales pace</button><button type="button" data-jump="decision">Order decision</button></div></div>
+    </nav>
+    <span class="topbar-name">Season Order Planner</span>
+  </header>
+  <div class="desktop-icons" aria-label="Desktop">
+    <button class="desktop-icon" type="button" id="openPlanner" aria-label="Open Season Order Planner"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="26" height="26"/><path d="M3 10h26M6 6h3"/></svg><span>Season Planner</span></button>
+    <div class="desktop-icon" aria-label="Macintosh HD"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h22v22H5zM5 20h22M9 24h8M24 24h1"/></svg><span>Macintosh HD</span></div>
+    <div class="desktop-icon" aria-label="Trash"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 9h20M11 6h10M8 10l2 17h12l2-17M12 13v10M16 13v10M20 13v10"/></svg><span>Trash</span></div>
+  </div>
+  <div class="layout" id="plannerLayout">
+    <div class="window-title" id="windowTitle" tabindex="0" aria-label="Move planner window with arrow keys"><button class="window-close" type="button" id="closePlanner" aria-label="Close planner"></button><span>Season Order Planner</span></div>
+    <main>
+      <header class="page-head">
+        <div class="brand-lockup">
+          <img class="glowave-mark" src="glowave-logo-8bit.png" alt="Glowave">
+          <div>
+            <h1>Plan your season order</h1>
+            <p class="lead">Enter the income you want to make this season, then add your price, costs, and season length. The planner calculates how many units to sell in total, each week, and each workday to reach your goal.</p>
+          </div>
+        </div>
+        <div class="actions">
+          <span class="save-status" id="saveStatus" aria-live="polite">Figures save in this browser.</span>
+          <button class="button" type="button" id="resetBtn">Reset figures to 0</button>
+          <button class="button" type="button" id="examplesBtn">Example numbers</button>
+          <button class="button primary" type="button" id="printBtn">Print worksheet</button>
+        </div>
+      </header>
+      <p class="print-meta">Decision worksheet — Printed <span id="printDate"></span></p>
+
+      <div class="workspace">
+        <div class="input-column">
+          <section class="panel" id="economics" aria-labelledby="economicsTitle">
+            <header class="panel-head"><h2 id="economicsTitle">Set your season numbers</h2><p>Start with the amount you want to take home. Add your season details and costs to calculate your sales target.</p></header>
+            <div class="fields">
+              <h3 class="group-title">Income goal</h3>
+              <div class="field"><label for="incomeGoal">Personal income goal <span class="field-unit">$</span></label><input id="incomeGoal" type="text" inputmode="decimal" value="20000"></div>
+              <div class="field"><label for="share">Your share of profit <span class="field-unit">percent</span></label><input id="share" type="text" inputmode="numeric" value="50" aria-describedby="shareRange"><span class="sr-only" id="shareRange">Enter a number from 1 to 100.</span></div>
+
+              <h3 class="group-title">Season length and workdays</h3>
+              <div class="field wide">
+                <span class="field-label" id="seasonModeLabel">Set the season by</span>
+                <div class="season-mode" role="group" aria-labelledby="seasonModeLabel">
+                  <label><input type="radio" name="seasonMode" value="weeks" checked> Weeks</label>
+                  <label><input type="radio" name="seasonMode" value="dates"> Calendar dates</label>
+                </div>
+              </div>
+              <div class="field" id="weeksField"><label for="seasonWeeks">Season length <span class="field-unit">1–52 weeks</span></label><input id="seasonWeeks" type="text" inputmode="numeric" value="12"></div>
+              <div class="field wide" id="dateRangeField" hidden>
+                <div class="date-fields">
+                  <div class="field"><label for="seasonStart">Season begins</label><input id="seasonStart" type="date"></div>
+                  <div class="field"><label for="seasonEnd">Season ends</label><input id="seasonEnd" type="date"></div>
+                </div>
+                <span class="sr-only">Choose a span of up to 366 days, including both dates.</span>
+              </div>
+              <div class="field"><label for="daysPerWeek">Workdays each week <span class="field-unit">1–7</span></label><input id="daysPerWeek" type="text" inputmode="numeric" value="5"></div>
+
+              <h3 class="group-title">Price and costs per sale</h3>
+              <div class="field"><label for="price">Selling price <span class="field-unit">per unit</span></label><input id="price" type="text" inputmode="decimal" value="249"></div>
+              <div class="field"><label for="unitCost">Cost to fulfill <span class="field-unit">per unit</span></label><input id="unitCost" type="text" inputmode="decimal" value="50"></div>
+              <fieldset class="cost-group">
+                <legend class="cost-group-title">Other season expenses</legend>
+                <div class="field"><label for="seasonCost">One-time expenses <span class="field-unit">dollars</span></label><input id="seasonCost" type="text" inputmode="decimal" placeholder="0"></div>
+                <div class="field"><label for="monthlyCost">Monthly expenses <span class="field-unit">dollars</span></label><input id="monthlyCost" type="text" inputmode="decimal" placeholder="0"></div>
+              </fieldset>
+            </div>
+            <div class="validation" id="inputIssues" role="alert" hidden></div>
+            <div class="validation warning" id="inputWarnings" role="status" hidden></div>
+          </section>
+
+          <section class="panel" id="scenarios" aria-labelledby="scenariosTitle">
+            <header class="panel-head"><h2 id="scenariosTitle">How many units might you sell?</h2></header>
+            <p class="case-intro">Enter a low, typical, and high estimate. These are your scenarios, not a demand forecast.</p>
+            <div class="field last-season"><label for="lastSales">Units sold last season</label><input id="lastSales" type="text" inputmode="numeric" value="10"></div>
+            <div class="scenario-case">
+              <div class="case-entry"><label for="lowSales">Low case units</label><input id="lowSales" type="text" inputmode="numeric" value="10"></div>
+              <dl class="case-results"><div><dt>Business profit</dt><dd id="lowProfit">—</dd></div><div><dt>Your income</dt><dd id="lowIncome">—</dd></div><div><dt>Change from last season</dt><dd id="lowChange">—</dd></div><div><dt>Meets income goal</dt><dd id="lowMeets">—</dd></div></dl>
+            </div>
+            <div class="scenario-case">
+              <div class="case-entry"><label for="typSales">Typical case units</label><input id="typSales" type="text" inputmode="numeric" value="100"></div>
+              <dl class="case-results"><div><dt>Business profit</dt><dd id="typProfit">—</dd></div><div><dt>Your income</dt><dd id="typIncome">—</dd></div><div><dt>Change from last season</dt><dd id="typChange">—</dd></div><div><dt>Meets income goal</dt><dd id="typMeets">—</dd></div></dl>
+            </div>
+            <div class="scenario-case">
+              <div class="case-entry"><label for="highSales">High case units</label><input id="highSales" type="text" inputmode="numeric" value="1000"></div>
+              <dl class="case-results"><div><dt>Business profit</dt><dd id="highProfit">—</dd></div><div><dt>Your income</dt><dd id="highIncome">—</dd></div><div><dt>Change from last season</dt><dd id="highChange">—</dd></div><div><dt>Meets income goal</dt><dd id="highMeets">—</dd></div></dl>
+            </div>
+            <div class="result-message" id="scenarioMessage" aria-live="polite"></div>
+            <p class="uncertainty-summary"><strong id="uncertaintyRange" role="status" aria-live="polite"></strong></p>
+            <details class="evidence">
+              <summary>What supports these sales cases?</summary>
+              <div class="evidence-body">
+                <div class="fields">
+                  <div class="field"><label for="basisType">Evidence source</label><select id="basisType"><option value="Planning estimates only">Planning estimates only</option><option value="One prior selling season">One prior selling season</option><option value="Multiple prior selling seasons">Multiple prior selling seasons</option><option value="A sales event" selected>A sales event</option><option value="A customer or market test">A customer or market test</option><option value="Other evidence">Other evidence</option></select></div>
+                  <div class="field"><label for="basisNote">What supports the numbers?</label><input id="basisNote" type="text" value="10 full-price sales at the January 2026 boat show; one in-person event. Future cases are planning judgments."></div>
+                </div>
+                <p class="hint">Record the source and limits of the evidence.</p>
+                <p class="hint" id="uncertaintyDetails"></p>
+              </div>
+            </details>
+          </section>
+        </div>
+
+        <aside class="results-column" aria-label="Calculated results">
+          <section class="panel" id="results" aria-labelledby="resultsTitle">
+            <header class="panel-head"><h2 id="resultsTitle">Your target pace</h2></header>
+            <div class="result-hero"><span class="eyebrow">Required units</span><strong id="requiredUnits">—</strong><small>sales to reach your personal income goal</small></div>
+            <div class="pace-grid">
+              <div class="pace-item"><span>Sales each week</span><strong id="weeklyUnits">—</strong><small id="weeklyHint">Across your season</small></div>
+              <div class="pace-item"><span>Sales each workday</span><strong id="dailyUnits">—</strong><small id="dailyHint">Based on your workdays</small></div>
+              <div class="pace-item"><span>Profit left per sale</span><strong id="unitContribution">—</strong><small>Price less unit cost</small></div>
+            </div>
+            <div class="result-message" id="targetMessage" aria-live="polite"></div>
+            <details class="calc-details"><summary>Calculation</summary><p id="requiredHint"></p></details>
+            <p class="result-explainer">Change any figure to update these results.</p>
+          </section>
+        </aside>
+      </div>
+
+      <section class="decision-panel" id="decision" aria-labelledby="decisionTitle">
+        <header class="panel-head"><h2 id="decisionTitle">Your next move</h2></header>
+        <p>Choose the commitment that fits these figures.</p>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="move" value="full"><span><b>Commit to a full season</b><span>Order for the season you plan to run.</span></span></label>
+          <label class="choice"><input type="radio" name="move" value="small"><span><b>Start with a smaller order</b><span>Limit the first commitment and reassess.</span></span></label>
+          <label class="choice"><input type="radio" name="move" value="elsewhere"><span><b>Use the time and money elsewhere</b><span>Hold off on this season.</span></span></label>
+        </div>
+        <div class="decisionnote"><label for="reason">What would change your plan?</label><input id="reason" type="text" placeholder="A sales result, cost change, or review date"></div>
+        <div class="status" id="status" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+  <dialog class="print-dialog" id="printDialog" aria-labelledby="printDialogTitle">
+    <div class="print-dialog-head" id="printDialogTitle">Print your decision sheet</div>
+    <div class="print-dialog-body"><p>The worksheet includes your figures, sales cases, target pace, and selected next move.</p><div class="print-dialog-actions"><button class="button" type="button" id="cancelPrint">Cancel</button><button class="button primary" type="button" id="confirmPrint">Print worksheet</button></div></div>
+  </dialog>
+  <script>
+    const ids = ['incomeGoal', 'share', 'price', 'unitCost', 'seasonCost', 'monthlyCost', 'lastSales', 'seasonWeeks', 'daysPerWeek', 'lowSales', 'typSales', 'highSales'];
+    const stateKey = 'glowave-season-order-planner-v3';
+    const $ = (id) => document.getElementById(id);
+    const planner = $('plannerLayout');
+    const titleBar = $('windowTitle');
+    let windowOffset = { x: 0, y: 0 };
+    function placeWindow() { planner.style.transform = `translate(${windowOffset.x}px, ${windowOffset.y}px)`; }
+    $('closePlanner').addEventListener('click', () => { planner.hidden = true; $('openPlanner').focus(); });
+    $('openPlanner').addEventListener('click', () => { planner.hidden = false; windowOffset = { x: 0, y: 0 }; placeWindow(); $('closePlanner').focus(); });
+    titleBar.addEventListener('keydown', event => {
+      if (event.target !== titleBar) return;
+      const moves = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
+      if (!moves[event.key]) return;
+      event.preventDefault();
+      const rect = titleBar.getBoundingClientRect();
+      windowOffset.x += Math.min(window.innerWidth - 40 - rect.left, Math.max(40 - rect.right, moves[event.key][0]));
+      windowOffset.y += Math.min(window.innerHeight - 40 - rect.top, Math.max(36 - rect.top, moves[event.key][1]));
+      placeWindow();
+    });
+    titleBar.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || event.target.closest('button')) return;
+      event.preventDefault();
+      const start = { x: event.clientX, y: event.clientY, ...windowOffset };
+      titleBar.setPointerCapture(event.pointerId);
+      const move = e => {
+        const rect = titleBar.getBoundingClientRect();
+        const baseLeft = rect.left - windowOffset.x;
+        const baseTop = rect.top - windowOffset.y;
+        const minX = 40 - rect.width - baseLeft;
+        const maxX = window.innerWidth - 40 - baseLeft;
+        const minY = 36 - baseTop;
+        const maxY = window.innerHeight - 40 - baseTop;
+        windowOffset = { x: Math.min(maxX, Math.max(minX, start.x + e.clientX - start.xPointer)), y: Math.min(maxY, Math.max(minY, start.y + e.clientY - start.yPointer)) };
+        placeWindow();
+      };
+      start.xPointer = event.clientX; start.yPointer = event.clientY;
+      const end = () => { titleBar.removeEventListener('pointermove', move); titleBar.removeEventListener('pointerup', end); titleBar.removeEventListener('pointercancel', end); };
+      titleBar.addEventListener('pointermove', move); titleBar.addEventListener('pointerup', end); titleBar.addEventListener('pointercancel', end);
+    });
+    const integer = (value) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value);
+    const moneyCents = (cents) => {
+      const negative = cents < 0n;
+      const absolute = negative ? -cents : cents;
+      return `${negative ? '-$' : '$'}${integer(absolute / 100n)}.${String(absolute % 100n).padStart(2, '0')}`;
+    };
+    const roundRatio = (numerator, denominator) => {
+      const negative = numerator < 0n;
+      const absolute = negative ? -numerator : numerator;
+      const rounded = (absolute + denominator / 2n) / denominator;
+      return negative ? -rounded : rounded;
+    };
+    const monthlyCostForSeason = (monthlyCents, seasonDays) => roundRatio(monthlyCents * BigInt(seasonDays) * 4800n, 146097n);
+    const monthCountForSeason = (seasonDays) => seasonDays * 4800 / 146097;
+    const requiredForTarget = (goalCents, fixedCents, marginCents, sharePct) => {
+      const share = BigInt(sharePct);
+      const threshold = goalCents === 0n ? -49n : goalCents * 100n - 50n;
+      const numerator = fixedCents * share + threshold;
+      const denominator = marginCents * share;
+      return numerator <= 0n ? 0n : (numerator + denominator - 1n) / denominator;
+    };
+    const weekly = (units, seasonDays) => {
+      const tenths = (BigInt(units) * 70n + BigInt(seasonDays) - 1n) / BigInt(seasonDays);
+      return `${integer(tenths / 10n)}.${tenths % 10n}`;
+    };
+    const plannedWorkDays = (seasonDays, workDaysPerWeek) => Math.max(1, Math.round(seasonDays * workDaysPerWeek / 7));
+    const daily = (units, workDays) => {
+      const tenths = (BigInt(units) * 10n + BigInt(workDays) - 1n) / BigInt(workDays);
+      return `${integer(tenths / 10n)}.${tenths % 10n}`;
+    };
+    const numericPattern = /^[+-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)$/;
+    function parseNumber(raw) {
+      const text = raw.trim();
+      return numericPattern.test(text) ? Number(text.replaceAll(',', '')) : Number.NaN;
+    }
+    function formatNumericFields() {
+      for (const id of ids) {
+        const input = $(id);
+        const raw = input.value.trim();
+        if (!raw) continue;
+        const value = parseNumber(raw);
+        if (!Number.isFinite(value)) continue;
+        const rule = constraints[id];
+        if (rule.integer && !Number.isSafeInteger(value)) continue;
+        if (rule.currency) {
+          const cents = Math.round(value * 100);
+          if (!Number.isSafeInteger(cents) || Math.abs(value - cents / 100) > 1e-9) continue;
+          input.value = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(value);
+        } else if (rule.integer) {
+          input.value = integer(value);
+        }
+      }
+    }
+    function formatNumericTyping(input) {
+      const raw = input.value;
+      const caret = input.selectionStart ?? raw.length;
+      const before = raw.slice(0, caret);
+      const compact = raw.replaceAll(',', '');
+      if (!/^[+-]?(?:\d+)?(?:\.\d*)?$/.test(compact)) return;
+      const sign = /^[+-]/.test(compact) ? compact[0] : '';
+      const unsigned = compact.slice(sign.length);
+      const hasDecimal = unsigned.includes('.');
+      let [whole, fraction = ''] = unsigned.split('.');
+      whole = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      input.value = `${sign}${whole}${hasDecimal ? `.${fraction}` : ''}`;
+
+      const digitsBefore = (before.match(/\d/g) || []).length;
+      const decimalBefore = before.includes('.');
+      let nextCaret = sign.length;
+      if (digitsBefore > 0 || decimalBefore) {
+        let seenDigits = 0;
+        for (let i = 0; i < input.value.length; i++) {
+          if (/\d/.test(input.value[i])) seenDigits++;
+          if (seenDigits >= digitsBefore && (!decimalBefore || input.value.slice(0, i + 1).includes('.'))) {
+            nextCaret = i + 1;
+            break;
+          }
+        }
+      }
+      input.setSelectionRange?.(nextCaret, nextCaret);
+    }
+    const selectedSeasonMode = () => document.querySelector('input[name="seasonMode"]:checked')?.value || 'weeks';
+    function dateIndex(value) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+      const date = new Date(`${value}T00:00:00Z`);
+      return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value
+        ? null
+        : Math.floor(date.getTime() / 86400000);
+    }
+    function updateSeasonMode() {
+      const useDates = selectedSeasonMode() === 'dates';
+      $('weeksField').hidden = useDates;
+      $('dateRangeField').hidden = !useDates;
+    }
+    const constraints = {
+      incomeGoal: { label: 'Personal income target', min: 0, currency: true },
+      share: { label: 'Profit share', min: 1, max: 100 },
+      price: { label: 'Selling price per unit', min: 0, currency: true },
+      unitCost: { label: 'Cost per unit sold', min: 0, currency: true },
+      seasonCost: { label: 'One-time costs during the season', min: 0, currency: true },
+      monthlyCost: { label: 'Monthly costs during the season', min: 0, currency: true },
+      lastSales: { label: 'Units sold last season', min: 0, integer: true },
+      seasonWeeks: { label: 'Selling season length', min: 1, max: 52, integer: true },
+      daysPerWeek: { label: 'Days you plan to work each week', min: 1, max: 7, integer: true },
+      lowSales: { label: 'Low sales case', min: 0, integer: true },
+      typSales: { label: 'Typical sales case', min: 0, integer: true },
+      highSales: { label: 'High sales case', min: 0, integer: true }
+    };
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(stateKey) || localStorage.getItem('glowave-season-order-planner-v2') || 'null');
+        if (!saved) return;
+        for (const id of ids) if (typeof saved.values?.[id] === 'string') $(id).value = saved.values[id];
+        if (saved.seasonMode === 'dates' || saved.seasonMode === 'weeks') {
+          document.querySelector(`input[name="seasonMode"][value="${saved.seasonMode}"]`).checked = true;
+        }
+        if (typeof saved.seasonStart === 'string') $('seasonStart').value = saved.seasonStart;
+        if (typeof saved.seasonEnd === 'string') $('seasonEnd').value = saved.seasonEnd;
+        if (typeof saved.reason === 'string') $('reason').value = saved.reason;
+        if (typeof saved.basisType === 'string' && [...$('basisType').options].some(option => option.value === saved.basisType)) $('basisType').value = saved.basisType;
+        if (typeof saved.basisNote === 'string') $('basisNote').value = saved.basisNote;
+        const move = document.querySelector(`input[name="move"][value="${saved.move}"]`);
+        if (move) move.checked = true;
+      } catch {
+        $('saveStatus').textContent = 'Automatic saving is unavailable in this browser.';
+      }
+    }
+    function saveState() {
+      try {
+        const values = Object.fromEntries(ids.map(id => [id, $(id).value]));
+        const move = document.querySelector('input[name="move"]:checked')?.value || '';
+        localStorage.setItem(stateKey, JSON.stringify({ values, move, reason: $('reason').value, basisType: $('basisType').value, basisNote: $('basisNote').value, seasonMode: selectedSeasonMode(), seasonStart: $('seasonStart').value, seasonEnd: $('seasonEnd').value }));
+        $('saveStatus').textContent = 'Saved in this browser.';
+      } catch {
+        $('saveStatus').textContent = 'Automatic saving is unavailable in this browser.';
+      }
+    }
+    function readInputs() {
+      const values = {};
+      const errors = [];
+      const mode = selectedSeasonMode();
+      for (const [id, rule] of Object.entries(constraints)) {
+        if (id === 'seasonWeeks' && mode === 'dates') continue;
+        const raw = $(id).value.trim();
+        if ((id === 'seasonCost' || id === 'monthlyCost') && raw === '') {
+          values[id] = 0;
+          continue;
+        }
+        const value = parseNumber(raw);
+        if (!raw || !Number.isFinite(value)) {
+          errors.push(`${rule.label}: enter a number.`);
+          continue;
+        }
+        if (value < rule.min || (rule.max !== undefined && value > rule.max)) {
+          errors.push(`${rule.label}: enter ${rule.min}${rule.max !== undefined ? `–${rule.max}` : ' or more'}.`);
+          continue;
+        }
+        if (rule.integer) {
+          if (!Number.isInteger(value)) {
+            errors.push(`${rule.label}: enter a whole number.`);
+            continue;
+          }
+          if (!Number.isSafeInteger(value)) {
+            errors.push(`${rule.label}: enter a smaller whole number so the planner can calculate it exactly.`);
+            continue;
+          }
+        }
+        if (rule.currency) {
+          const cents = Math.round(value * 100);
+          if (!Number.isSafeInteger(cents) || Math.abs(value - cents / 100) > 1e-9) {
+            errors.push(`${rule.label}: enter an amount to the nearest cent.`);
+            continue;
+          }
+        }
+        values[id] = value;
+      }
+      if (values.price !== undefined && values.unitCost !== undefined && values.price <= values.unitCost) {
+        errors.push('Selling price must be greater than cost per unit so each sale contributes toward the target.');
+      }
+      if (values.lowSales !== undefined && values.typSales !== undefined && values.lowSales > values.typSales) {
+        errors.push('Sales cases are out of order: the low case must not exceed the typical case.');
+      }
+      if (values.typSales !== undefined && values.highSales !== undefined && values.typSales > values.highSales) {
+        errors.push('Sales cases are out of order: the typical case must not exceed the high case.');
+      }
+      if (mode === 'weeks' && values.seasonWeeks !== undefined) {
+        values.seasonDays = values.seasonWeeks * 7;
+      } else if (mode === 'dates') {
+        const start = dateIndex($('seasonStart').value);
+        const end = dateIndex($('seasonEnd').value);
+        if (start === null || end === null) {
+          errors.push('Selling season dates: choose both a valid start date and end date.');
+        } else if (end < start) {
+          errors.push('Selling season dates: the end date must be on or after the start date.');
+        } else {
+          values.seasonDays = end - start + 1;
+          if (values.seasonDays > 366) errors.push('Selling season dates: choose a span of 366 days or fewer.');
+        }
+      }
+      if (errors.length === 0) {
+        const goalCents = BigInt(Math.round(values.incomeGoal * 100));
+        const oneTimeCents = BigInt(Math.round(values.seasonCost * 100));
+        const monthlyCents = BigInt(Math.round(values.monthlyCost * 100));
+        const fixedCents = oneTimeCents + monthlyCostForSeason(monthlyCents, values.seasonDays);
+        const marginCents = BigInt(Math.round(values.price * 100) - Math.round(values.unitCost * 100));
+        const required = requiredForTarget(goalCents, fixedCents, marginCents, values.share);
+        if (required > BigInt(Number.MAX_SAFE_INTEGER)) {
+          errors.push('These figures require more units than the planner can count exactly. Enter smaller figures.');
+        }
+      }
+      return { values, errors };
+    }
+    function clearResults() {
+      for (const id of ['requiredUnits', 'weeklyUnits', 'dailyUnits', 'unitContribution', 'weeklyHint', 'dailyHint', 'requiredHint', 'targetMessage', 'scenarioMessage', 'lowChange', 'typChange', 'highChange', 'lowProfit', 'typProfit', 'highProfit', 'lowIncome', 'typIncome', 'highIncome', 'lowMeets', 'typMeets', 'highMeets']) $(id).textContent = '—';
+      for (const id of ['lowIncome', 'typIncome', 'highIncome']) $(id).innerHTML = '<strong>—</strong>';
+            $('uncertaintyRange').textContent = 'Scenario range unavailable.';
+      $('uncertaintyDetails').textContent = 'Correct the figures above to calculate the range.';
+    }
+    function updateMetric(id, value) { $(id).textContent = value; }
+    function calculate() {
+      const { values, errors } = readInputs();
+      $('inputIssues').hidden = errors.length === 0;
+      $('inputIssues').innerHTML = errors.length ? `<strong>Check these figures:</strong><br>${errors.join('<br>')}` : '';
+      if (errors.length) {
+        $('inputWarnings').hidden = true;
+        clearResults();
+        $('scenarioMessage').textContent = 'Correct the figures above to compare the sales cases.';
+        $('scenarioMessage').className = 'result-message bad';
+        $('targetMessage').textContent = 'The required volume cannot be calculated until the figures are consistent.';
+        $('targetMessage').className = 'result-message bad';
+        return;
+      }
+
+      const { incomeGoal: goal, share: sharePct, price, unitCost, seasonCost: oneTime, monthlyCost, lastSales: last, daysPerWeek, seasonDays, lowSales, typSales, highSales } = values;
+      const share = BigInt(sharePct);
+      const goalCents = BigInt(Math.round(goal * 100));
+      const oneTimeCents = BigInt(Math.round(oneTime * 100));
+      const monthlyCents = BigInt(Math.round(monthlyCost * 100));
+      const fixedCents = oneTimeCents + monthlyCostForSeason(monthlyCents, seasonDays);
+      const marginCents = BigInt(Math.round(price * 100) - Math.round(unitCost * 100));
+      const cases = [
+        { key: 'low', label: 'Low', units: lowSales },
+        { key: 'typ', label: 'Typical', units: typSales },
+        { key: 'high', label: 'High', units: highSales }
+      ];
+      const required = Number(requiredForTarget(goalCents, fixedCents, marginCents, sharePct));
+      updateMetric('requiredUnits', integer(required));
+      updateMetric('weeklyUnits', weekly(required, seasonDays));
+      const workDays = plannedWorkDays(seasonDays, daysPerWeek);
+      updateMetric('dailyUnits', daily(required, workDays));
+      updateMetric('unitContribution', moneyCents(marginCents));
+      const seasonDescription = selectedSeasonMode() === 'weeks'
+        ? `${integer(seasonDays / 7)} weeks`
+        : `${integer(seasonDays)} calendar days`;
+      $('weeklyHint').textContent = `Across ${seasonDescription}; rounded up to 0.1 unit`;
+      $('dailyHint').textContent = `About ${integer(workDays)} workdays in this season`;
+      const seasonMonths = monthCountForSeason(seasonDays);
+      const monthLabel = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(seasonMonths);
+      $('requiredHint').textContent = `Season costs counted: ${moneyCents(fixedCents)} (${moneyCents(oneTimeCents)} one-time + ${moneyCents(monthlyCents)}/month × ${monthLabel} months). Income is (units × ${moneyCents(marginCents)} contribution − season costs) × ${sharePct}% share. Weekly and daily pace round up to 0.1 unit.`;
+      $('targetMessage').className = 'result-message';
+      $('targetMessage').textContent = 'Last season: ' + integer(last) + ' units. Your target requires ' + (required > last ? integer(required - last) + ' more than last season.' : integer(last - required) + ' fewer than last season.');
+
+      const warnings = [];
+      if (last < lowSales) warnings.push('All sales cases are above last season’s recorded sales. Confirm that increase is intentional.');
+      if (last > highSales) warnings.push('All sales cases are below last season’s recorded sales. Confirm that decrease is intentional.');
+      $('inputWarnings').hidden = warnings.length === 0;
+      $('inputWarnings').textContent = warnings.join(' ');
+
+      const caseResults = cases.map(scenario => {
+        const profitCents = BigInt(scenario.units) * marginCents - fixedCents;
+        const personalCents = roundRatio(profitCents * share, 100n);
+        const change = scenario.units - last;
+        $(`${scenario.key}Change`).textContent = `${change > 0 ? '+' : ''}${integer(change)} units`;
+        $(`${scenario.key}Profit`).textContent = moneyCents(profitCents);
+        $(`${scenario.key}Income`).innerHTML = `<strong>${moneyCents(personalCents)}</strong>`;
+        $(`${scenario.key}Meets`).textContent = personalCents >= goalCents ? 'Yes' : 'No';
+        return { ...scenario, profitCents, personalCents };
+      });
+      const [lowResult, typicalResult, highResult] = caseResults;
+      const basis = $('basisType').value;
+      const evidenceNote = $('basisNote').value.trim() || 'No source or amount of evidence entered.';
+      $('uncertaintyRange').textContent = `Modeled personal income: ${moneyCents(lowResult.personalCents)}–${moneyCents(highResult.personalCents)}; typical case: ${moneyCents(typicalResult.personalCents)}.`;
+      $('uncertaintyDetails').textContent = integer(lowSales) + '–' + integer(highSales) + ' units. Evidence: ' + basis + '. ' + evidenceNote + ' Calculated with ' + moneyCents(BigInt(Math.round(price * 100))) + ' selling price, ' + moneyCents(BigInt(Math.round(unitCost * 100))) + ' unit cost, ' + moneyCents(fixedCents) + ' season costs, ' + sharePct + '% profit share, and a ' + seasonDescription + ' season.';
+      const reaches = cases.filter(c => roundRatio((BigInt(c.units) * marginCents - fixedCents) * share, 100n) >= goalCents);
+      const message = $('scenarioMessage');
+      message.className = 'result-message';
+      if (reaches.length === 1 && reaches[0].key === 'high') {
+        message.textContent = 'Only the high-sales case reaches your income target. The typical case falls short, so the result depends on a stretch outcome.';
+        message.classList.add('warn');
+      } else if (reaches.length === 0) {
+        message.textContent = 'None of these sales cases reaches your income target at the costs and profit share entered.';
+        message.classList.add('bad');
+      } else if (reaches.length === cases.length) {
+        message.textContent = 'All three sales cases reach your income target under the figures entered.';
+        message.classList.add('good');
+      } else {
+        message.textContent = `${reaches.map(c => c.label).join(' and ')} sales ${reaches.length === 1 ? 'case reaches' : 'cases reach'} your target. The lower case(s) do not.`;
+        message.classList.add('warn');
+      }
+    }
+    document.querySelectorAll('.mac-menu > button').forEach(button => button.addEventListener('click', () => {
+      const wasOpen = button.getAttribute('aria-expanded') === 'true';
+      document.querySelectorAll('.mac-menu > button').forEach(other => { other.setAttribute('aria-expanded', 'false'); other.nextElementSibling.hidden = true; });
+      button.setAttribute('aria-expanded', String(!wasOpen)); button.nextElementSibling.hidden = wasOpen;
+    }));
+    document.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('.mac-menu > button').forEach(item => { item.setAttribute('aria-expanded', 'false'); item.nextElementSibling.hidden = true; });
+      if (button.dataset.action === 'print') $('printBtn').click();
+      if (button.dataset.action === 'reset') $('resetBtn').click();
+      if (button.dataset.action === 'examples') $('examplesBtn').click();
+      if (button.dataset.action === 'about') window.alert('A planning worksheet for comparing an income goal with seasonal costs and sales estimates. It does not forecast demand.');
+    }));
+    document.querySelectorAll('[data-jump]').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('.mac-menu > button').forEach(item => { item.setAttribute('aria-expanded', 'false'); item.nextElementSibling.hidden = true; });
+      document.getElementById(button.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    loadState();
+    updateSeasonMode();
+    formatNumericFields();
+    ids.forEach(id => {
+      $(id).addEventListener('input', () => { formatNumericTyping($(id)); calculate(); saveState(); });
+      $(id).addEventListener('blur', () => { formatNumericFields(); calculate(); saveState(); });
+    });
+    document.querySelectorAll('input[name="seasonMode"]').forEach(input => input.addEventListener('change', () => {
+      updateSeasonMode(); calculate(); saveState();
+    }));
+    ['seasonStart', 'seasonEnd'].forEach(id => $(id).addEventListener('change', () => { calculate(); saveState(); }));
+    $('reason').addEventListener('input', saveState);
+    $('basisType').addEventListener('change', () => { calculate(); saveState(); });
+    $('basisNote').addEventListener('input', () => { calculate(); saveState(); });
+    function restoreExampleNumbers() {
+      for (const id of ids) $(id).value = $(id).defaultValue;
+      document.querySelectorAll('input[name="move"]').forEach(input => { input.checked = false; });
+      document.querySelector('input[name="seasonMode"][value="weeks"]').checked = true;
+      document.querySelector('input[name="seasonMode"][value="dates"]').checked = false;
+      $('seasonStart').value = '';
+      $('seasonEnd').value = '';
+      updateSeasonMode();
+      $('reason').value = '';
+      $('basisType').value = 'A sales event';
+      $('basisNote').value = $('basisNote').defaultValue;
+      formatNumericFields();
+      calculate();
+      saveState();
+      $('status').textContent = 'Example numbers restored. Replace them with your own figures.';
+    }
+    $('resetBtn').addEventListener('click', () => {
+      for (const id of ids) $(id).value = '0';
+      document.querySelectorAll('input[name="move"]').forEach(input => { input.checked = false; });
+      document.querySelector('input[name="seasonMode"][value="weeks"]').checked = true;
+      document.querySelector('input[name="seasonMode"][value="dates"]').checked = false;
+      $('seasonStart').value = '';
+      $('seasonEnd').value = '';
+      updateSeasonMode();
+      $('reason').value = '';
+      $('basisType').value = 'Planning estimates only';
+      $('basisNote').value = '';
+      formatNumericFields();
+      calculate();
+      saveState();
+      $('status').textContent = 'Figures set to 0. Enter valid season numbers to calculate how many units you need to sell.';
+    });
+    $('examplesBtn').addEventListener('click', restoreExampleNumbers);
+    const printDialog = $('printDialog');
+    $('printBtn').addEventListener('click', () => {
+      if (typeof printDialog.showModal === 'function') printDialog.showModal();
+      else $('confirmPrint').click();
+    });
+    $('cancelPrint').addEventListener('click', () => printDialog.close());
+    $('confirmPrint').addEventListener('click', () => {
+      $('printDate').textContent = new Intl.DateTimeFormat('en-US', { dateStyle: 'long' }).format(new Date());
+      if (printDialog.open) printDialog.close();
+      requestAnimationFrame(() => window.print());
+    });
+    document.querySelectorAll('input[name="move"]').forEach(input => input.addEventListener('change', () => {
+      const labels = { full: 'Full-season commitment selected.', small: 'Smaller first order selected.', elsewhere: 'Use resources elsewhere selected.' };
+      $('status').textContent = labels[input.value];
+      saveState();
+    }));
+    calculate();
+  </script>
+</body>
+</html>
