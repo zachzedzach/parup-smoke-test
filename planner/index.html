@@ -6,402 +6,950 @@
   <meta name="theme-color" content="#ffffff">
   <title>Season Order Planner</title>
   <style>
-    /* avoid-ai-design-ignore-file: T7 — Chicago and Geneva are intentional classic Mac system faces; Helvetica and Arial keep the page legible when they are unavailable. */
+    /* avoid-ai-design-ignore-file: C2, SD4, T7, SD4d — this prototype's visual brief is Classic Macintosh 3–6. Its monochrome palette, Chicago/Geneva system fallbacks, uppercase control labels, and compact separators are deliberate; the legacy body.retro rules are not used by the active body.classic page. */
     :root {
-      color-scheme: light;
-      --desk: #c5c5c5;
-      --mac-yellow: #f4df78;
-      --mac-green: #315443;
+      --navy: #173c2b;
+      --navy-2: #315443;
+      --blue: #315443;
+      --blue-pale: #eef3ef;
+      --yellow: #f2d65c;
       --paper: #fff;
-      --ink: #111;
-      --mid: #555;
-      --rule: #aaa;
-      --soft: #eee;
-      --focus: #000;
-      font-family: Geneva, "Helvetica Neue", Arial, sans-serif;
+      --white: #fff;
+      --ink: #202b33;
+      --muted: #65727a;
+      --line: #d5d8d4;
+      --green: #285d3a;
+      --green-pale: #edf4ee;
+      --red: #a33d30;
+      --red-pale: #f9ece9;
+      --shadow: 0 1px 3px rgba(30, 48, 36, .08);
+      font-family: "VT323", "Courier New", monospace;
       color: var(--ink);
-      background: var(--desk);
+      background: var(--paper);
     }
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
-    body { min-width: 320px; margin: 0; background: var(--desk) url("classic-mac-checker.svg") repeat; background-size: 14px 14px; }
-    button, input, select { font: inherit; }
-    button, a, summary { touch-action: manipulation; }
+    body { margin: 0; min-width: 320px; background: var(--paper); }
+    button, input { font: inherit; }
     button { cursor: pointer; }
-    .topbar { position: sticky; z-index: 5; top: 0; display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 18px; border-bottom: 1px solid #555; background: #fff; box-shadow: 0 2px #fff, 0 3px #777; }
-    .mac-menus { display: flex; align-items: stretch; height: 100%; }
-    .mac-menu { position: relative; }
-    .mac-menu > button { min-width: 42px; height: 100%; padding: 0 11px; border: 0; background: transparent; color: var(--ink); font-size: 14px; }
-    .mac-menu:first-child > button { min-width: 38px; font-size: 19px; }
-    .mac-menu:nth-child(2) > button { font-weight: 700; }
-    .mac-menu > button[aria-expanded="true"], .mac-menu > button:hover { background: #111; color: #fff; }
-    .mac-dropdown { position: absolute; top: 31px; left: 0; z-index: 8; min-width: 190px; padding: 4px 0; border: 1px solid var(--ink); background: #fff; box-shadow: 2px 3px #777; }
-    .mac-dropdown[hidden] { display: none; }
-    .mac-dropdown button { display: block; width: 100%; min-height: 36px; padding: 7px 14px; border: 0; background: #fff; color: var(--ink); text-align: left; font-size: 13px; }
-    .mac-dropdown button:hover, .mac-dropdown button:focus-visible { outline: 0; background: var(--ink); color: #fff; }
-    .topbar-name { font-family: Chicago, Geneva, sans-serif; font-size: 13px; font-weight: 700; }
-    .layout { position: relative; width: min(1280px, calc(100% - 56px)); margin: 22px auto 48px; border: 2px solid #555; outline: 1px solid #fff; background: var(--paper); box-shadow: 5px 6px rgba(0,0,0,.2); }
-    .desktop-icons { position: absolute; z-index: 0; top: 55px; right: 8px; display: grid; gap: 20px; justify-items: center; width: 80px; }
-    .desktop-icon { display: grid; justify-items: center; gap: 3px; width: 80px; padding: 4px; border: 0; background: transparent; color: #111; font-size: 11px; text-align: center; }
-    .desktop-icon svg { width: 34px; height: 34px; fill: #fff; stroke: #111; stroke-width: 2; shape-rendering: crispEdges; }
-    .desktop-icon span { background: #fff; padding: 2px; }
-    .desktop-icon:focus-visible { outline: 2px solid #111; }
-    .layout { z-index: 1; }
-    .layout[hidden] { display: none; }
-    .window-title { position: relative; display: flex; align-items: center; justify-content: center; height: 26px; border-bottom: 1px solid #111; background: repeating-linear-gradient(to bottom, #fff 0 1px, #999 1px 2px); font-family: Chicago, Geneva, sans-serif; font-size: 12px; font-weight: 700; cursor: move; touch-action: none; user-select: none; }
-    .window-title span { padding: 1px 8px; background: #fff; }
-    .window-close { position: absolute; left: 7px; width: 16px; height: 16px; padding: 0; border: 2px solid #111; background: #fff; cursor: pointer; }
-    main { padding: 28px clamp(20px, 4vw, 52px) 40px; }
-    .page-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: 8px 0 18px; border-bottom: 3px solid var(--ink); }
-    .brand-lockup { display: flex; align-items: center; gap: 16px; min-width: 0; }
-    .glowave-mark { display: block; flex: 0 0 auto; width: 68px; height: auto; padding: 4px; background: var(--ink); image-rendering: pixelated; }
-    h1, h2, h3, p { margin-top: 0; }
-    h1 { margin-bottom: 5px; font-family: Chicago, Geneva, sans-serif; font-size: clamp(25px, 2.6vw, 34px); font-weight: 700; line-height: 1.08; letter-spacing: -.5px; }
-    .lead { max-width: 660px; margin: 0; color: #333; font-size: 16px; line-height: 1.45; }
-    .actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
-    .save-status { width: 100%; color: var(--mid); text-align: right; font-size: 11px; }
-    .button { min-height: 40px; padding: 8px 13px; border: 1px solid var(--ink); border-right-color: #777; border-bottom-color: #777; background: #eee; color: var(--ink); font-size: 13px; font-weight: 700; }
-    .button.primary { border-color: var(--ink); background: var(--ink); color: #fff; }
-    .button:active { border-color: #777 #fff #fff #777; }
-    .button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-    .workspace { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(250px, .88fr); align-items: start; gap: clamp(18px, 2vw, 28px); margin-top: 20px; }
-    .input-column { display: grid; gap: 28px; min-width: 0; }
-    .panel { min-width: 0; }
-    .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 0 0 9px; border-bottom: 1px solid var(--ink); }
-    .panel-head h2 { margin: 0; font-family: Chicago, Geneva, sans-serif; font-size: 22px; line-height: 1.2; }
-    .panel-head p { margin: 0; color: var(--mid); font-size: 13px; line-height: 1.4; }
-    .group-title { grid-column: 1 / -1; margin: 4px 0 -4px; padding-top: 9px; border-top: 1px solid var(--rule); font-size: 14px; font-weight: 700; }
-    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; padding-top: 14px; }
-    .field { min-width: 0; }
-    .field:first-of-type:has(#incomeGoal) { padding: 12px; border: 2px solid var(--mac-green); background: #f1f6f1; }
-    .field:has(#incomeGoal) label { color: var(--mac-green); font-size: 16px; }
-    .field:has(#incomeGoal) input { border: 2px solid var(--mac-green); font-size: 21px; font-weight: 700; }
-    .field label, .field-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 14px; font-weight: 700; }
-    .field-unit { color: var(--mid); font-size: 12px; font-weight: 400; }
-    .field input, .field select, .decisionnote input { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid #777; border-radius: 0; background: #fff; color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; }
-    .field input:focus, .field select:focus, .decisionnote input:focus { outline: 2px solid #111; outline-offset: 1px; }
-    .wide { grid-column: 1 / -1; }
-    .season-mode { display: flex; gap: 0; margin: 0; padding: 0; border: 1px solid #777; }
-    .season-mode label { display: flex; flex: 1; align-items: center; gap: 7px; min-height: 40px; padding: 7px 10px; background: #fff; font-size: 13px; cursor: pointer; }
-    .season-mode label + label { border-left: 1px solid #777; }
-    .season-mode input, .choice input { accent-color: #111; }
-    .date-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .cost-group { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 13px 18px; margin: 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--rule); }
-    .cost-group-title { grid-column: 1 / -1; margin: 0; font-size: 14px; }
-    .validation { margin-top: 14px; padding: 10px 12px; border-left: 3px solid #111; background: #eee; font-size: 13px; line-height: 1.45; }
-    .validation[hidden] { display: none; }
-    .validation.warning { border-left-color: #666; }
-    .case-intro { margin: 12px 0 4px; color: #333; font-size: 14px; line-height: 1.45; }
-    .scenario-case { display: grid; grid-template-columns: minmax(110px, .32fr) minmax(0, 1fr); gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
-    .scenario-case:last-of-type { border-bottom: 0; }
-    .case-entry label { display: block; margin-bottom: 6px; font-size: 15px; font-weight: 700; }
-    .case-entry input { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid #777; border-radius: 0; background: #fff; color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; }
-    .case-results { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 9px 12px; margin: 0; }
-    .case-results div { min-width: 0; }
-    .case-results dt { margin-bottom: 3px; color: var(--mid); font-size: 11px; line-height: 1.3; }
-    .case-results dd { margin: 0; overflow-wrap: anywhere; font-family: Monaco, "Courier New", monospace; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .case-results dd strong { font: inherit; }
-    .evidence { margin-top: 8px; border-top: 1px solid var(--rule); }
-    .evidence summary, .calc-details summary { min-height: 42px; padding: 11px 0; font-size: 14px; font-weight: 700; cursor: pointer; }
-    .evidence-body { padding: 2px 0 10px; }
-    .evidence-body .fields { padding-top: 6px; }
-    .evidence-body .hint { margin: 6px 0 0; color: var(--mid); font-size: 12px; line-height: 1.4; }
-    .uncertainty-summary { margin: 12px 0 0; font-size: 13px; line-height: 1.45; }
-    .uncertainty-summary strong { display: block; margin-bottom: 4px; font-size: 15px; }
-    .results-column { position: sticky; top: 54px; min-width: 0; padding: 18px 20px; border: 2px solid var(--mac-green); background: #edf3ee; }
-    .results-column .panel-head { border-bottom-color: var(--mac-green); }
-    .results-column .panel-head h2 { color: var(--mac-green); }
-    .result-hero { padding: 15px 0 16px; border-bottom: 2px solid var(--mac-green); }
-    .result-hero .eyebrow { margin-bottom: 2px; color: var(--mid); font-size: 12px; }
-    .result-hero strong { display: block; font-family: Monaco, "Courier New", monospace; font-size: clamp(48px, 6vw, 68px); line-height: 1; letter-spacing: -3px; font-variant-numeric: tabular-nums; }
-    .result-hero small { display: block; margin-top: 5px; color: var(--mid); font-size: 13px; }
-    .pace-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; padding: 13px 0; border-bottom: 1px solid var(--rule); }
-    .pace-item { padding: 4px 0 8px; }
-    .pace-item span { display: block; color: var(--mid); font-size: 12px; }
-    .pace-item strong { display: block; margin-top: 2px; font-family: Monaco, "Courier New", monospace; font-size: 25px; font-variant-numeric: tabular-nums; }
-    .pace-item small { display: block; margin-top: 2px; color: var(--mid); font-size: 11px; }
-    .result-message { margin: 13px 0; padding: 10px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font-size: 14px; line-height: 1.45; }
-    .result-message.good { padding-left: 9px; border-left: 3px solid var(--ink); font-weight: 700; }
-    .result-message.warn, .result-message.bad { padding-left: 9px; border-left: 3px double var(--ink); font-weight: 700; }
-    /* Monochrome hierarchy: use position, scale, and contrast before accent color. */
-    :root { --paper: #fff; --desk: #c5c5c5; --rule: #777; --soft: #eee; --mac-green: #111; --mac-yellow: #fff; }
-    .layout { background: #fff; }
-    .page-head { padding: 20px; background: #fff; border-bottom: 3px solid #111; }
-    .brand-lockup { align-items: flex-start; }
-    .glowave-mark { background: #111; filter: grayscale(1); }
-    h1 { color: #111; }
-    .lead { color: #111; }
-    .input-column > .panel { padding: 18px; border: 2px solid #111; background: #fff; }
-    .input-column > .panel .panel-head { border-bottom: 2px solid #111; }
-    .group-title { margin-top: 10px; padding: 8px 9px; border: 0; background: #111; color: #fff; }
-    .fields { padding-top: 8px; }
-    .field:first-of-type:has(#incomeGoal) { border: 2px solid #111; background: #eee; }
-    .field:has(#incomeGoal) label { color: #111; }
-    .field:has(#incomeGoal) input { border: 2px solid #111; background: #fff; }
-    .scenario-case { padding: 14px 10px; border-bottom-color: #777; }
-    .scenario-case:nth-of-type(even) { background: #f3f3f3; }
-    .results-column { border: 2px solid #111; background: #111; color: #fff; }
-    .results-column .panel-head { border-bottom-color: #fff; }
-    .results-column .panel-head h2 { color: #fff; }
-    .results-column .panel-head p, .results-column .result-hero .eyebrow,
-    .results-column .result-hero small, .results-column .pace-item span,
-    .results-column .pace-item small, .results-column .calc-details p { color: #ddd; }
-    .result-hero { border-bottom-color: #fff; }
-    .pace-grid, .calc-details { border-color: #aaa; }
-    .results-column .result-message { border-color: #fff; }
-    .results-column .result-explainer { color: #eee; }
-    .decision-panel { padding: 18px; border: 2px solid #111; background: #f1f1f1; }
-    .decision-panel .panel-head { border-bottom: 2px solid #111; }
-    .calc-details { border-top: 1px solid var(--rule); }
-    .calc-details p { margin: 0 0 12px; color: #333; font-size: 12px; line-height: 1.5; }
-    .result-explainer { margin: 9px 0 0; font-size: 13px; line-height: 1.4; }
-    .decision-panel { margin-top: 28px; padding-top: 14px; border-top: 2px solid var(--ink); }
-    .decision-panel > p { margin: 5px 0 13px; color: var(--mid); font-size: 13px; }
-    .choices { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
-    .choice { display: flex; align-items: flex-start; gap: 9px; min-height: 74px; padding: 12px; border: 1px solid #777; background: #fff; cursor: pointer; }
-    .choice:has(input:checked) { outline: 2px solid #111; outline-offset: -3px; background: #eee; }
-    .choice input { margin: 2px 0 0; }
-    .choice b { display: block; margin-bottom: 4px; font-size: 14px; }
-    .choice span span { color: #333; font-size: 12px; line-height: 1.4; }
-    .decisionnote { max-width: 620px; margin-top: 13px; }
-    .decisionnote label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 700; }
-    .status { min-height: 18px; margin-top: 7px; color: var(--mid); font-size: 12px; }
-    .print-meta { display: none; }
-    .print-dialog { width: min(440px, calc(100% - 28px)); padding: 0; border: 2px solid #111; border-radius: 0; background: #fff; color: #111; box-shadow: 6px 7px #777; }
-    .print-dialog::backdrop { background: rgba(0,0,0,.45); }
-    .print-dialog-head { padding: 10px 13px; border-bottom: 1px solid #111; background: repeating-linear-gradient(to bottom, #fff 0 1px, #bbb 1px 2px); font-family: Chicago, Geneva, sans-serif; font-weight: 700; }
-    .print-dialog-body { padding: 15px; }
-    .print-dialog-body p { margin: 0; font-size: 14px; line-height: 1.45; }
-    .print-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-    @media (max-width: 980px) { .panel-head { display: block; } .panel-head p { margin-top: 4px; } .page-head { grid-template-columns: 1fr; gap: 14px; align-items: start; } .actions { justify-content: flex-start; } .save-status { text-align: left; } }
-    @media (max-width: 700px) { .workspace { grid-template-columns: 1fr; } .results-column { position: static; padding: 18px 20px; border: 2px solid var(--mac-green); } }
-    @media (max-width: 640px) {
-       .topbar { height: calc(48px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 8px 0; }
-      .mac-menu > button { min-width: 42px; min-height: 44px; }
-      .mac-dropdown { top: 43px; }
-      .mac-dropdown button { min-height: 44px; }
-      .topbar-name { font-size: 12px; }
-      .layout { width: calc(100% - 12px); margin: 10px auto 24px; }
-      main { padding: 18px 13px 25px; }
-      .page-head { grid-template-columns: 1fr; gap: 14px; align-items: start; }
-      .brand-lockup { align-items: flex-start; gap: 10px; }
-      .glowave-mark { width: 54px; }
-      h1 { font-size: 29px; }
-      .lead { font-size: 15px; }
-      .actions { justify-content: flex-start; }
-      .save-status { order: 3; width: auto; margin-right: auto; text-align: left; }
-      .fields { grid-template-columns: 1fr; gap: 12px; }
-      .wide, .group-title, .cost-group { grid-column: 1; }
-      .cost-group { grid-template-columns: 1fr; }
-      .cost-group-title { grid-column: 1; }
-      .date-fields { grid-template-columns: 1fr 1fr; }
-      .scenario-case { grid-template-columns: 1fr; gap: 10px; }
-      .case-entry { display: grid; grid-template-columns: 1fr minmax(90px, 130px); align-items: center; gap: 12px; }
-      .case-entry label { margin: 0; }
-      .case-results { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px 12px; }
-      .choices { grid-template-columns: 1fr; gap: 8px; }
-      .choice { min-height: 58px; }
-      .result-hero strong { font-size: 56px; }
-      .season-mode label { min-height: 44px; }
+    .topbar {
+      min-height: 72px; padding: 0 clamp(18px, 4vw, 56px); display: flex; align-items: center; gap: 24px;
+      background: white; color: var(--ink); border-bottom: 1px solid var(--line);
     }
-    @media (pointer: coarse) { input, select { font-size: 16px !important; } }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    .brand { display: flex; align-items: center; min-width: 0; white-space: nowrap; }
+    .notice { min-height: 29px; padding: 7px clamp(18px, 4vw, 56px); background: #f4f4f1; border-bottom: 1px solid #e2e3df; font-size: 10px; color: #656c66; letter-spacing: .025em; }
+    .notice strong { color: #4d5a4f; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr); min-height: calc(100vh - 101px); }
+    .button:focus-visible { outline: 2px solid #456a4e; outline-offset: 2px; }
+    main { width: min(1480px, 100%); margin: 0 auto; padding: 22px clamp(18px, 3vw, 42px) 50px; }
+    .headingrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+    h1 { margin: 0; font-size: clamp(23px, 2.4vw, 29px); color: var(--navy); letter-spacing: -.55px; font-weight: 700; }
+    .intro { margin: 6px 0 0; color: #505c54; font-size: 13px; line-height: 1.45; max-width: 690px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .button { padding: 8px 11px; border: 1px solid #9ca59d; border-radius: 2px; background: white; color: var(--navy); font-size: 11px; font-weight: 700; }
+    .button.primary { color: #263320; border-color: #d8b938; background: var(--yellow); }
+    @media (hover: hover) and (pointer: fine) { .button:hover { filter: brightness(.96); } }
+    .grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(340px, .92fr); gap: 20px; align-items: start; }
+    .column { display: grid; gap: 18px; }
+    .card { background: white; border: 1px solid #d3d7d2; border-radius: 2px; box-shadow: var(--shadow); }
+    .cardhead { display: flex; justify-content: space-between; align-items: center; gap: 14px; border-bottom: 1px solid var(--line); padding: 13px 16px; background: #fbfbf9; }
+    .cardhead h2 { margin: 0; color: var(--navy); font-size: 15px; }
+    .eyebrow { display: block; margin-bottom: 4px; color: #68736b; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+    .tag { display: inline-flex; align-items: center; gap: 6px; border-radius: 1px; padding: 4px 6px; font-size: 9px; font-weight: 700; white-space: nowrap; }
+    .tag.recorded { color: var(--green); background: var(--green-pale); }
+    .tag.estimate { color: #755908; background: #fbf4d9; }
+    .fields { padding: 15px 16px 17px; display: grid; grid-template-columns: 1fr 1fr; gap: 13px 16px; }
+    .field label { display: flex; justify-content: space-between; align-items: center; gap: 5px; min-height: 17px; margin-bottom: 6px; color: #394750; font-size: 12px; font-weight: 700; }
+    .field input { width: 100%; height: 39px; padding: 9px 10px; border: 1px solid #9ba9b0; border-radius: 3px; background: #fff; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .field input:focus { outline: 2px solid #4b8ca8; outline-offset: 1px; }
+    .hint { margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.35; }
+    .span2 { grid-column: 1 / -1; }
+    .casehead { padding: 13px 16px 11px; border-bottom: 1px solid var(--line); background: #fbfbf9; }
+    .casehead h2 { margin: 0; font-size: 15px; color: var(--navy); }
+    .casehead p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .tablewrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: right; padding: 9px 12px; border-bottom: 1px solid #e5e7e3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    th:first-child, td:first-child { text-align: left; padding-left: 17px; }
+    td input[type="number"], td input[type="text"] { width: 92px; height: 32px; padding: 6px 8px; border: 1px solid #9ba9b0; border-radius: 3px; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+    th { background: #f4f5f2; color: #5e6961; font-size: 9px; text-transform: uppercase; letter-spacing: .04em; }
+    tbody tr:last-child td { border-bottom: 0; }
+    td strong { color: var(--navy); }
+    .outcome { margin: 0 16px 16px; padding: 12px 13px; border-left: 4px solid var(--blue); background: var(--blue-pale); color: #234254; font-size: 12px; line-height: 1.45; }
+    .outcome.good { border-color: var(--green); background: var(--green-pale); color: #28583f; }
+    .outcome.warn { border-color: #c59318; background: #fbf4d9; color: #65500d; }
+    .outcome.bad { border-color: var(--red); background: var(--red-pale); color: #713129; }
+    .bar { height: 7px; margin-top: 12px; background: #e5e8e3; border-radius: 1px; overflow: hidden; }
+    .barfill { height: 100%; width: 0; background: #41654b; transition: width .2s ease; }
+    .decide { padding: 15px 17px 17px; }
+    .decide p { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+    .choices { display: grid; gap: 8px; }
+    .choice { position: relative; display: flex; align-items: flex-start; gap: 9px; padding: 10px; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; font-size: 12px; }
+    .choice:has(input:checked) { border-color: var(--blue); background: #f1f7fa; }
+    .choice input { margin: 1px 0 0; accent-color: var(--blue); }
+    .choice b { display: block; margin-bottom: 3px; color: var(--navy); }
+    .choice span span { color: var(--muted); line-height: 1.4; }
+    .decisionnote { margin-top: 12px; }
+    .decisionnote label { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 700; color: #394750; }
+    .decisionnote input { width: 100%; height: 37px; border: 1px solid #9ba9b0; border-radius: 3px; padding: 8px 10px; }
+    .fineprint { margin-top: 16px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .uncertainty { margin: 12px 16px; padding: 12px; border: 1px solid #9ba9b0; background: #f7f8f6; }
+    .uncertainty h3 { margin: 0 0 8px; font-size: 13px; color: var(--ink); }
+    .basis-controls { display: grid; grid-template-columns: minmax(180px, .8fr) minmax(220px, 1.2fr); gap: 10px; }
+    .basis-control label { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 700; }
+    .basis-control select, .basis-control input { width: 100%; min-height: 34px; padding: 6px 8px; border: 1px solid #9ba9b0; border-radius: 2px; background: white; color: var(--ink); }
+    .uncertainty-summary { margin: 9px 0 0; font-size: 12px; line-height: 1.45; }
+    .uncertainty-summary strong { display: block; margin-bottom: 3px; font-size: 14px; }
+    .status { min-height: 16px; margin-top: 8px; color: var(--green); font-size: 11px; }
+    @media (max-width: 1180px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .topbar { padding: 10px 14px; gap: 10px; flex-wrap: wrap; }
+      .notice { padding: 8px 14px; }
+      main { padding: 20px 13px 36px; }
+      .headingrow { align-items: flex-start; flex-direction: column; }
+      .actions { width: 100%; }
+      .actions .button { flex: 1; }
+      .fields { padding: 13px; gap: 12px; }
+      .field label { font-size: 11px; }
+      th, td { padding: 10px 9px; }
+      th:first-child, td:first-child { padding-left: 12px; }
+      td input[type="number"] { width: 76px; }
+    }
     @media print {
-      body { background: #fff; }
-      .topbar, .desktop-icons, .window-title, .actions, .print-dialog, .decision-panel .status { display: none !important; }
-      .layout { width: 100%; margin: 0; border: 0; outline: 0; box-shadow: none; }
-      .layout { transform: none !important; }
-      main { padding: 0; }
-      .page-head { padding: 0 0 8px; }
-      .workspace { grid-template-columns: 1.1fr .9fr; gap: 18px; }
-      .results-column { padding-left: 18px; border-left: 1px solid #777; border-top: 0; }
-      .decision-panel { break-inside: avoid; }
-      .print-meta { display: block; margin: 4px 0 8px; font-size: 10pt; }
-      .evidence-body { display: none; }
-      input, select { border: 0 !important; padding-left: 0 !important; }
-      .choice { min-height: 0; }
+      body, :root { background: white; }
+      .actions { display: none !important; }
+      .layout { display: block; }
+      main { width: 100%; padding: 0; }
+      .grid { grid-template-columns: 1fr 1fr; }
+      .card { box-shadow: none; break-inside: avoid; }
+      input { border-color: #aaa !important; }
     }
+
+    /* 1990s personal-site makeover: deliberately clunky web-safe styling. */
+    body.retro {
+      margin: 8px;
+      color: #000080;
+      background-color: #00d9e8;
+      background-image:
+        linear-gradient(45deg, #08bdd1 25%, transparent 25%, transparent 75%, #08bdd1 75%),
+        linear-gradient(45deg, #08bdd1 25%, transparent 25%, transparent 75%, #08bdd1 75%);
+      background-position: 0 0, 8px 8px;
+      background-size: 16px 16px;
+      font-family: "VT323", "Courier New", monospace;
+      font-weight: 400;
+    }
+    body.retro .topbar,
+    body.retro .notice,
+    body.retro .layout {
+      width: min(1120px, 100%);
+      margin-left: auto;
+      margin-right: auto;
+    }
+    body.retro .topbar {
+      min-height: 77px;
+      padding: 8px 14px;
+      gap: 14px;
+      border: 4px ridge #d5d5d5;
+      border-bottom: 0;
+      background: #c0c0c0;
+      box-shadow: none;
+    }
+    body.retro .brand {
+      min-width: 0;
+      color: #006600;
+      font-size: 24px;
+    }
+    body.retro .brand img { display: block; width: 174px; height: auto; }
+    body.retro a:link { color: #0000ee; }
+    body.retro a:visited { color: #551a8b; }
+    body.retro .notice {
+      min-height: 30px;
+      padding: 6px 10px;
+      border: 3px ridge #ddd;
+      background: #ffff00;
+      color: #ff0000;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+    body.retro .notice strong { color: #000080; }
+    body.retro .layout {
+      grid-template-columns: minmax(0, 1fr);
+      border: 5px ridge #c5c5c5;
+      background: #fff;
+    }
+    body.retro main {
+      width: 100%;
+      padding: 18px 20px 28px;
+      background: white;
+    }
+    body.retro .headingrow { border-bottom: 3px double #008000; }
+    body.retro h1 {
+      color: #008000;
+      font-size: clamp(25px, 3vw, 34px);
+      font-weight: 100;
+      letter-spacing: 0;
+    }
+    body.retro .intro { color: #000080; font-size: 15px; }
+    body.retro .card {
+      border: 3px ridge #bcbcbc;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    body.retro .cardhead h2,
+    body.retro .casehead h2 { color: #006600; }
+    body.retro .cardhead,
+    body.retro .casehead { background: #e8ffe8; }
+    body.retro .eyebrow { color: #006600; }
+    body.retro .tag { border: 1px solid #777; border-radius: 0; }
+    body.retro .tag.estimate { color: #000080; background: #ffff99; }
+    body.retro .tag.recorded { color: #006600; background: #ccffcc; }
+    body.retro .field label,
+    body.retro .decisionnote label { color: #000080; }
+    body.retro .field input,
+    body.retro .decisionnote input,
+    body.retro td input[type="number"] {
+      border: 2px inset #ccc;
+      border-radius: 0;
+    }
+    body.retro th { background: #ccffcc; color: #000080; }
+    body.retro th, body.retro td { border-bottom: 1px solid #808080; }
+    body.retro td strong { color: #006600; }
+    body.retro .outcome {
+      border: 2px solid #000080;
+      border-left-width: 8px;
+      border-radius: 0;
+      background: #ccffff;
+      color: #000080;
+    }
+    body.retro .outcome.good { border-color: #008000; background: #ccffcc; color: #004400; }
+    body.retro .outcome.warn { border-color: #ff9900; background: #ffff99; color: #663300; }
+    body.retro .outcome.bad { border-color: #ff0000; background: #ffcccc; color: #800000; }
+    body.retro .bar { border: 1px inset #aaa; border-radius: 0; }
+    body.retro .barfill { background: #00aa00; }
+    body.retro .button {
+      padding: 8px 10px;
+      border: 3px outset #ddd;
+      border-radius: 0;
+      background: #c0c0c0;
+      color: #000080;
+      font-size: 11px;
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+    body.retro .button.primary { border-color: #999; background: #ffff00; color: #000080; }
+    body.retro .button:active { border-style: inset; transform: translateY(1px); }
+    body.retro .choice { border: 2px outset #bbb; border-radius: 0; }
+    body.retro .choice:has(input:checked) { border: 3px inset #008000; background: #ccffcc; }
+    body.retro .fineprint { color: #555; font-size: 12px; }
+    body.retro .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 15px; }
+    body.retro .metric { min-width: 0; padding: 14px; border: 3px ridge #bcbcbc; background: #f2fff1; }
+    body.retro .metric-label { display: block; color: #006600; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+    body.retro .metric strong { display: block; margin-top: 4px; color: #006600; font-size: clamp(24px, 2.8vw, 36px); font-weight: 100; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    body.retro .metric small { display: block; margin-top: 3px; color: #555; font-size: 11px; }
+    body.retro .validation { margin: 12px 15px 0; padding: 10px 12px; border: 2px solid #a33d30; background: #ffebeb; color: #800000; font-size: 12px; }
+    body.retro .validation[hidden] { display: none; }
+    body.retro .validation.warning { border-color: #b37c00; background: #fff7cf; color: #604600; }
+    body.retro .field-error { display: block; margin-top: 4px; color: #a33d30; font-size: 11px; }
+    body.retro .print-meta { display: none; }
+    body.retro .retrosave { color: #006600; font-size: 11px; }
+    body.retro, body.retro * { font-family: "VT323", "Courier New", monospace !important; }
+    body.retro { font-size: 18px; font-weight: 400; }
+    body.retro .notice { font-size: 17px; }
+    body.retro h1 { font-size: clamp(32px, 4vw, 42px); font-weight: 400; }
+    body.retro .intro { font-size: 19px; }
+    body.retro .field label, body.retro .decisionnote label,
+    body.retro .eyebrow, body.retro .tag, body.retro .hint,
+    body.retro .status, body.retro .retrosave,
+    body.retro .metric-label, body.retro .metric small,
+    body.retro th { font-size: 16px; }
+    body.retro .field input, body.retro .decisionnote input,
+    body.retro td input[type="number"] { font-size: 20px; }
+    body.retro table, body.retro .validation { font-size: 17px; }
+    body.retro .cardhead h2, body.retro .casehead h2 { font-size: 22px; }
+    body.retro .casehead p, body.retro .decide p,
+    body.retro .choice, body.retro .outcome,
+    body.retro .fineprint { font-size: 18px; }
+    body.retro .button { font-size: 18px; }
+    body.retro .metric strong { font-size: clamp(40px, 4vw, 50px); font-weight: 400; }
+    @media (max-width: 600px) {
+      body.retro { margin: 4px; }
+      body.retro main { padding: 12px 10px 20px; }
+      body.retro .brand { min-width: 0; }
+      body.retro .metrics { grid-template-columns: 1fr; gap: 7px; }
+      body.retro .metric { padding: 10px 12px; }
+    }
+    @media print {
+      @page { margin: 0.5in; }
+      body.retro { margin: 0; background: #fff; color: #111; font-size: 11pt; }
+      body.retro .topbar, body.retro .notice { display: flex !important; }
+      body.retro .notice { display: block !important; }
+      body.retro .topbar { width: 100%; min-height: auto; margin: 0 0 12px; padding: 0 0 10px; border: 0; border-bottom: 1px solid #555; background: #fff; }
+      body.retro .brand img { width: 145px; }
+      body.retro .notice { width: 100%; margin: 0 0 12px; padding: 6px; border: 1px solid #888; background: #fff; color: #111; text-align: left; }
+      body.retro .layout { width: 100%; min-height: 0; border: 0; }
+      body.retro main { width: 100%; padding: 0; }
+      body.retro .actions { display: none !important; }
+      body.retro .print-meta { display: block; margin: 0 0 12px; font-size: 10pt; }
+      body.retro .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      body.retro .card { border: 1px solid #888; box-shadow: none; break-inside: avoid; }
+      body.retro .metrics { gap: 6px; margin: 10px; }
+      body.retro .metric { padding: 8px; border: 1px solid #888; background: #fff; }
+      body.retro .metric strong { font-size: 22pt; }
+      body.retro input { border: 0 !important; padding-left: 0 !important; background: transparent !important; color: #111 !important; }
+      body.retro .choice { break-inside: avoid; }
+    }
+    /* Classic Macintosh System 3–6: one-bit desktop, pinstriped title bar,
+       square controls, and compact system typography. */
+    body.classic {
+      --mac-ink: #111;
+      --mac-paper: #fff;
+      --mac-gray: #c4c4c4;
+      --mac-light: #eee;
+      margin: 18px 12px;
+      color: var(--mac-ink);
+      background-color: #d5d5d5;
+      background-image: url("classic-mac-checker.svg");
+      background-size: 16px 16px;
+      font-family: Chicago, Geneva, Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 1.35;
+    }
+    body.classic, body.classic * { font-family: Chicago, Geneva, Arial, sans-serif !important; }
+    body.classic .topbar,
+    body.classic .notice,
+    body.classic .layout {
+      width: min(1050px, 100%);
+      margin-left: auto;
+      margin-right: auto;
+    }
+    body.classic .topbar {
+      min-height: 42px;
+      padding: 4px 12px;
+      gap: 18px;
+      border: 2px outset #f5f5f5;
+      background: repeating-linear-gradient(to bottom, #fff 0 1px, #bbb 1px 2px);
+      color: #111;
+    }
+    body.classic .brand {
+      padding: 4px;
+      border: 2px solid #111;
+      background: #111;
+      box-shadow: 2px 2px #777;
+    }
+    body.classic .brand img { display: block; width: 176px; height: auto; image-rendering: pixelated; filter: brightness(0) invert(1); }
+    body.classic a:link { color: #111; }
+    body.classic a:visited { color: #444; }
+    body.classic .notice {
+      min-height: 0;
+      padding: 6px 10px;
+      border: 2px solid #111;
+      background: #eee;
+      color: #111;
+      font-size: 13px;
+      text-align: left;
+    }
+    body.classic .notice strong { color: #111; }
+    body.classic .layout {
+      min-height: calc(100vh - 90px);
+      border: 2px outset #f5f5f5;
+      background: #fff;
+    }
+    body.classic main { width: 100%; padding: 18px 20px 24px; }
+    body.classic .headingrow { border-bottom: 1px solid #111; padding-bottom: 12px; }
+    body.classic h1 {
+      color: #111;
+      font-size: clamp(24px, 3vw, 30px);
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+    body.classic .intro { max-width: 720px; color: #222; font-size: 14px; }
+    body.classic .button {
+      padding: 7px 11px;
+      border: 2px outset #eee;
+      border-radius: 0;
+      background: #ddd;
+      color: #111;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: none;
+    }
+    body.classic .button.primary { border-color: #111; background: #111; color: #fff; }
+    body.classic .button:active { border-style: inset; transform: translateY(1px); }
+    body.classic .button:focus-visible,
+    body.classic a:focus-visible,
+    body.classic input:focus-visible { outline: 2px dotted #111; outline-offset: 2px; }
+    body.classic .grid { grid-template-columns: minmax(0, 1.08fr) minmax(320px, .92fr); gap: 14px; }
+    body.classic .column { gap: 14px; }
+    body.classic .card {
+      border: 1px solid #777;
+      border-radius: 0;
+      background: #fff;
+    }
+    body.classic .cardhead,
+    body.classic .casehead { padding: 10px 12px; border-bottom: 1px solid #111; background: #eee; }
+    body.classic .cardhead h2,
+    body.classic .casehead h2 { color: #111; font-size: 16px; }
+    body.classic .casehead p { color: #333; font-size: 12px; }
+    body.classic .eyebrow { color: #333; font-size: 10px; letter-spacing: .04em; }
+    body.classic .tag { border: 1px solid #222; border-radius: 0; background: #fff; color: #111; font-size: 10px; }
+    body.classic .tag.recorded,
+    body.classic .tag.estimate { background: #eee; color: #111; }
+    body.classic .fields { padding: 12px; gap: 10px 12px; }
+    body.classic .season-mode { display: grid; grid-template-columns: max-content max-content; gap: 8px 20px; }
+    body.classic .season-mode label { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-weight: 400; white-space: nowrap; }
+    body.classic .season-mode input { accent-color: #111; }
+    body.classic .date-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    body.classic .date-fields label { display: block; margin-bottom: 4px; }
+    body.classic .thinking-help { margin-top: 5px; font-size: 11px; }
+    body.classic .thinking-help summary { cursor: pointer; text-decoration: underline; }
+    body.classic .thinking-help p { margin: 5px 0 0; line-height: 1.35; }
+    body.classic .scenario-table th { text-align: left; vertical-align: top; }
+    body.classic .scenario-table th[scope="row"] { width: 125px; background: #fff; }
+    body.classic .case-entry { display: grid; gap: 5px; }
+    body.classic .scenario-table .case-entry input { width: 100%; text-align: left; }
+    body.classic .scenario-outcome { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; white-space: normal; text-align: left; vertical-align: top; }
+    body.classic .scenario-outcome > div { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+    body.classic .scenario-outcome > div:nth-child(2) strong { font-size: 14px; }
+    body.classic .scenario-outcome span { color: #333; }
+    body.classic .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    body.classic .field label,
+    body.classic .decisionnote label { color: #111; font-size: 12px; }
+      body.classic .field input,
+    body.classic .decisionnote input,
+      body.classic td input[type="number"],
+      body.classic td input[type="text"],
+      body.classic .case-entry input {
+      border: 2px inset #aaa;
+      border-radius: 0;
+      background: #fff;
+      color: #111;
+      font-family: Monaco, "Courier New", monospace !important;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    body.classic .hint,
+    body.classic .fineprint { color: #333; font-size: 11px; }
+    body.classic table { color: #111; font-size: 12px; }
+    body.classic th { background: #ddd; color: #111; font-size: 10px; }
+    body.classic th, body.classic td { border-bottom: 1px solid #aaa; }
+    body.classic td strong { color: #111; }
+    body.classic .outcome {
+      border: 1px solid #111;
+      border-left: 5px solid #111;
+      border-radius: 0;
+      background: #eee;
+      color: #111;
+      font-size: 13px;
+    }
+    body.classic .outcome.good,
+    body.classic .outcome.warn,
+    body.classic .outcome.bad { border-color: #111; background: #eee; color: #111; }
+    body.classic .bar { border: 1px inset #aaa; border-radius: 0; background: #eee; }
+    body.classic .barfill { background: #111; }
+    body.classic .decide { padding: 12px; }
+    body.classic .decide p { color: #333; font-size: 12px; }
+    body.classic .choices { gap: 6px; }
+    body.classic .choice {
+      padding: 8px;
+      border: 1px solid #777;
+      border-radius: 0;
+      background: #fff;
+      color: #111;
+      font-size: 12px;
+    }
+    body.classic .choice:has(input:checked) { border: 2px solid #111; background: #eee; }
+    body.classic .choice b { color: #111; }
+    body.classic .choice span span { color: #333; }
+    body.classic .choice input { accent-color: #111; }
+    body.classic .uncertainty { border: 1px solid #111; background: #eee; }
+    body.classic .uncertainty h3 { color: #111; font-size: 14px; }
+    body.classic .basis-control label { color: #111; font-size: 12px; }
+    body.classic .basis-control select, body.classic .basis-control input { border: 2px inset #aaa; border-radius: 0; background: #fff; color: #111; font-family: Monaco, "Courier New", monospace !important; font-size: 12px; }
+    body.classic .uncertainty-summary { color: #111; font-size: 12px; }
+    body.classic .status,
+    body.classic .retrosave { color: #111; font-size: 11px; }
+    body.classic .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px; }
+    body.classic .metric { min-width: 0; padding: 10px; border: 1px solid #111; background: #fff; }
+    body.classic .metric-label { display: block; color: #222; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+    body.classic .metric strong {
+      display: block;
+      margin-top: 4px;
+      color: #111;
+      font-family: Monaco, "Courier New", monospace !important;
+      font-size: clamp(22px, 2.2vw, 30px);
+      font-weight: 700;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+    body.classic .metric small { display: block; margin-top: 3px; color: #333; font-size: 10px; }
+    body.classic .validation { margin: 10px 12px 0; padding: 8px; border: 1px solid #111; background: #eee; color: #111; font-size: 12px; }
+    body.classic .validation.warning { border-style: dashed; }
+    body.classic .validation[hidden] { display: none; }
+    @media (max-width: 900px) {
+      body.classic .grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      body.classic { margin: 6px; }
+      body.classic .topbar { min-height: 38px; padding: 5px 8px; gap: 8px; }
+      body.classic .brand img { width: 150px; }
+      body.classic .notice { padding: 6px 8px; font-size: 12px; }
+      body.classic main { padding: 12px 10px 18px; }
+      body.classic .headingrow { align-items: flex-start; flex-direction: column; }
+      body.classic .actions { width: 100%; }
+      body.classic .actions .button { flex: 1; }
+      body.classic .fields { padding: 10px; gap: 9px; }
+      body.classic .field label { font-size: 11px; }
+      body.classic .metrics { grid-template-columns: 1fr; gap: 6px; margin: 10px; }
+      body.classic .metric { padding: 8px; }
+      body.classic .metric strong { font-size: clamp(18px, 6vw, 24px); }
+      body.classic th, body.classic td { padding: 8px 6px; }
+      body.classic th:first-child, body.classic td:first-child { padding-left: 8px; }
+      body.classic td input[type="number"], body.classic td input[type="text"] { width: 70px; }
+      body.classic .scenario-outcome { grid-template-columns: 1fr; }
+      body.classic .basis-controls { grid-template-columns: 1fr; }
+      body.classic .date-fields { grid-template-columns: 1fr; }
+      body.classic .metrics { grid-template-columns: 1fr 1fr; }
+      body.classic .season-mode { grid-template-columns: 1fr; gap: 7px; }
+    }
+    @page { size: letter portrait; margin: .28in; }
+    @media print {
+      body.classic { width: auto; margin: 0; background: #fff; color: #111; font-size: 7.4pt; line-height: 1.12; }
+      body.classic .topbar, body.classic .notice { display: block; box-shadow: none; }
+      body.classic .topbar { width: 100%; min-height: auto; margin: 0 0 4px; padding: 2px 5px; border: 0; border-bottom: 1px solid #111; background: #fff; }
+      body.classic .brand img { width: 92px; padding: 2px; }
+      body.classic .notice { width: 100%; margin: 0 0 4px; padding: 3px 5px; font-size: 7pt; }
+      body.classic .layout { width: 100%; min-height: 0; border: 0; box-shadow: none; }
+      body.classic main { width: 100%; padding: 0; }
+      body.classic .headingrow { margin-bottom: 4px; padding-bottom: 4px; gap: 4px; }
+      body.classic h1 { font-size: 14pt; }
+      body.classic .intro { margin-top: 2px; font-size: 7pt; }
+      body.classic .retrosave { margin: 2px 0; font-size: 6.5pt; }
+      body.classic .print-meta { margin: 2px 0 4px; font-size: 7pt; }
+      body.classic .actions { display: none !important; }
+      body.classic .grid { grid-template-columns: 1.04fr .96fr; gap: 6px; }
+      body.classic .column { gap: 5px; }
+      body.classic .card { border: 1px solid #111; break-inside: avoid; box-shadow: none; }
+      body.classic .cardhead, body.classic .casehead { padding: 4px 6px; }
+      body.classic .cardhead h2, body.classic .casehead h2 { font-size: 9pt; }
+      body.classic .eyebrow, body.classic .tag { margin-bottom: 0; font-size: 6pt; padding: 1px 3px; }
+      body.classic .fields { padding: 5px 6px; gap: 4px 6px; }
+      body.classic .field label, body.classic .decisionnote label { min-height: 0; margin-bottom: 2px; font-size: 6.8pt; }
+      body.classic .field input, body.classic .decisionnote input, body.classic td input[type="text"], body.classic .case-entry input { height: 17px; padding: 2px 4px; font-size: 7pt; }
+      body.classic .hint, body.classic .thinking-help { margin-top: 1px; font-size: 5.8pt; line-height: 1.1; }
+      body.classic .thinking-help { display: none; }
+      body.classic .date-fields { gap: 5px; }
+      body.classic .scenario-table { font-size: 6.7pt; }
+      body.classic .scenario-table th[scope="row"] { width: 72px; }
+      body.classic .scenario-table th, body.classic .scenario-table td { padding: 3px 4px; }
+      body.classic .case-entry { gap: 2px; }
+      body.classic .scenario-outcome { gap: 2px 6px; font-size: 6.5pt; }
+      body.classic .scenario-outcome > div:nth-child(2) strong { font-size: 7.5pt; }
+      body.classic .outcome { margin: 3px 5px 5px; padding: 4px; font-size: 6.5pt; line-height: 1.15; }
+      body.classic .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; margin: 5px; }
+      body.classic .metric { padding: 4px; border: 1px solid #111; }
+      body.classic .metric-label, body.classic .metric small { font-size: 5.6pt; }
+      body.classic .metric strong { margin-top: 2px; font-size: 10pt; line-height: 1; }
+      body.classic .validation { margin: 4px 5px 0; padding: 4px; font-size: 6.3pt; }
+      body.classic .uncertainty { margin: 3px 5px; padding: 4px; }
+      body.classic .uncertainty h3 { margin-bottom: 3px; font-size: 7.5pt; }
+      body.classic .basis-controls { grid-template-columns: .8fr 1.2fr; gap: 4px; }
+      body.classic .basis-control label { margin-bottom: 1px; font-size: 6pt; }
+      body.classic .basis-control select, body.classic .basis-control input { min-height: 15px; padding: 1px 3px; font-size: 6pt; }
+      body.classic .uncertainty-summary { margin-top: 3px; font-size: 6.2pt; line-height: 1.1; }
+      body.classic .uncertainty-summary strong { margin-bottom: 1px; font-size: 6.7pt; }
+      body.classic .hint#requiredHint { margin: 0 5px 4px !important; font-size: 6pt; }
+      body.classic .bar { height: 4px; margin: 0 5px 5px !important; }
+      body.classic .decide { padding: 5px; }
+      body.classic .decide p { margin-bottom: 4px; font-size: 6.5pt; }
+      body.classic .choices { gap: 3px; }
+      body.classic .choice { padding: 3px; gap: 4px; font-size: 6.3pt; line-height: 1.1; }
+      body.classic .choice b { margin-bottom: 1px; }
+      body.classic .choice span span { line-height: 1.1; }
+      body.classic .decisionnote { margin-top: 4px; }
+      body.classic .fineprint { margin-top: 4px; font-size: 5.8pt; line-height: 1.1; }
+      body.classic .layout,
+      body.classic .card,
+      body.classic .metric,
+      body.classic .scenario-table th[scope="row"],
+      body.classic .scenario-table td,
+      body.classic .choice,
+      body.classic .field input,
+      body.classic .decisionnote input { background-image: none !important; background-color: #fff !important; }
+    }
+    /* First visit walkthrough, drawn from the same monochrome control-panel language. */
+    body.classic .topbar { justify-content: space-between; }
+    #tourBtn { min-height: 44px; }
+    .onboarding[hidden] { display: none; }
+    .onboarding { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.58); }
+    .onboarding-panel { width: min(100%, 650px); max-height: min(760px, calc(100dvh - 48px)); overflow: auto; border: 2px outset #f5f5f5; background: #fff; color: #111; box-shadow: 8px 8px 0 rgba(0,0,0,.3); }
+    .onboarding-titlebar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; padding: 5px 12px; border-bottom: 1px solid #111; background: repeating-linear-gradient(to bottom, #fff 0 1px, #bbb 1px 2px); }
+    .onboarding-mark { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
+    .onboarding-mark img { width: 106px; padding: 2px 4px; background: #111; filter: grayscale(1); }
+    .onboarding-step { color: #333; font-size: 12px; }
+    .onboarding-content { padding: clamp(22px, 5vw, 38px); }
+    .onboarding-progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 24px; }
+    .onboarding-progress span { height: 5px; border: 1px solid #111; background: #fff; }
+    .onboarding-progress span[aria-current="step"] { background: #111; }
+    .onboarding-copy { min-height: 91px; }
+    .onboarding-copy h1 { margin: 0 0 8px; color: #111; font-size: clamp(26px, 5vw, 34px); line-height: 1.08; letter-spacing: 0; }
+    .onboarding-copy p { max-width: 540px; margin: 0; color: #333; font-size: 15px; line-height: 1.5; }
+    .onboarding-art { display: grid; gap: 8px; min-height: 160px; margin: 22px 0 26px; padding: 14px; border: 1px solid #111; background: #fff url("classic-mac-checker.svg") repeat; background-size: 16px 16px; }
+    .tour-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 12px; border: 1px solid #111; background: #fff; font-size: 13px; }
+    .tour-row strong { font-family: Monaco, "Courier New", monospace; font-size: 15px; }
+    .tour-label { color: #333; }
+    .tour-cases { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 8px; min-height: 130px; padding: 8px; border: 1px solid #111; background: #fff; }
+    .tour-case { display: grid; gap: 8px; text-align: center; font-size: 12px; }
+    .tour-bar { width: 100%; border: 1px solid #111; background: repeating-linear-gradient(0deg, #111 0 4px, #fff 4px 7px); }
+    .tour-bar.low { height: 30px; } .tour-bar.typical { height: 62px; } .tour-bar.high { height: 96px; }
+    .tour-choice { padding: 10px 12px; border: 1px solid #777; background: #fff; font-size: 13px; }
+    .tour-choice.selected { outline: 2px solid #111; outline-offset: -4px; background: #eee; }
+    .onboarding-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .onboarding-nav { display: flex; gap: 8px; }
+    .onboarding .button { min-height: 40px; padding: 8px 14px; }
+    .onboarding-skip { min-height: 40px; padding: 8px 4px; border: 0; background: transparent; color: #111; text-decoration: underline; text-underline-offset: 3px; }
+    .onboarding .button:active, .onboarding-skip:active { transform: translateY(1px); }
+    @media (hover: hover) and (pointer: fine) {
+      .onboarding .button:hover:not(:disabled), .onboarding-skip:hover { background-color: #eee; }
+      .onboarding .button.primary:hover { background: #222; color: #fff; }
+    }
+    .onboarding .button:disabled { cursor: default; color: #777; }
+    .tour-refresh { animation: tour-arrive 190ms cubic-bezier(.2,0,0,1) both; }
+    @keyframes tour-arrive { from { opacity: .55; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+    .onboarding .button:focus-visible, .onboarding-skip:focus-visible { outline: 2px dotted #111; outline-offset: 3px; }
+    @media (max-width: 600px) {
+      .onboarding { padding: 10px; }
+      .onboarding-panel { max-height: calc(100dvh - 20px); }
+      .onboarding-titlebar { gap: 8px; }
+      .onboarding-mark { gap: 5px; font-size: 9px; }
+      .onboarding-mark img { width: 70px; }
+      .onboarding-step { font-size: 11px; }
+      .onboarding-content { padding: 20px 17px; }
+      .onboarding-art { min-height: 136px; margin: 17px 0 20px; padding: 9px; }
+      .onboarding-foot { align-items: flex-start; }
+      .onboarding-skip { font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .onboarding-progress span, .onboarding .button, .onboarding-skip { transition: none !important; } .tour-refresh { animation: none; } }
+
+    /* A planner window sitting on a System 6 desktop. */
+    body.classic { margin:0; min-height:100vh; background:#bdbdbd url("classic-mac-checker.svg") repeat; background-size:16px 16px; }
+    body.classic .topbar { position:sticky; z-index:5; top:0; width:100%; min-height:30px; height:30px; margin:0; padding:0 16px; gap:0; justify-content:flex-start; border:0; border-bottom:1px solid #555; background:#fff; box-shadow:0 1px 0 #fff; }
+    .mac-menus { display:flex; align-items:stretch; height:100%; gap:0; }
+    .mac-menu { position:relative; display:flex; }
+    .mac-menu > button { min-width:44px; padding:2px 11px; border:0; background:transparent; color:#111; font-size:14px; font-weight:600; }
+    .mac-menu:first-child > button { min-width:36px; font-family:"Apple Symbols", "Chicago", Geneva, sans-serif; font-size:18px; }
+    .mac-menu > button[aria-expanded="true"] { background:#111; color:white; }
+    @media (hover: hover) and (pointer: fine) { .mac-menu > button:hover { background:#111; color:white; } }
+    .mac-dropdown { position:absolute; top:29px; left:0; z-index:8; min-width:190px; padding:4px 0; border:1px solid #111; background:#fff; box-shadow:2px 3px #777; }
+    .mac-dropdown[hidden] { display:none; }
+    .mac-dropdown button { display:block; width:100%; padding:6px 18px; border:0; background:#fff; color:#111; text-align:left; font-size:13px; }
+    .mac-dropdown button:focus-visible { background:#111; color:#fff; outline:0; }
+    @media (hover: hover) and (pointer: fine) { .mac-dropdown button:hover { background:#111; color:#fff; outline:0; } }
+    .brand { display:none !important; }
+    #tourBtn { margin-left:auto; min-height:26px; padding:2px 9px !important; font-size:12px !important; }
+    body.classic .notice { width:min(1380px, calc(100% - 64px)); margin:20px auto 0; border:1px solid #111; }
+    body.classic .layout { position:relative; width:min(1380px, calc(100% - 64px)); min-height:0; margin:0 auto 50px; border:2px solid #555; outline:1px solid white; background:#fff; box-shadow:5px 6px rgba(0,0,0,.24); }
+    body.classic .layout::before { content:"Season Order Planner"; display:block; height:22px; border-bottom:1px solid #111; background:repeating-linear-gradient(to bottom,#fff 0 1px,#aaa 1px 2px); text-align:center; font-size:12px; font-weight:700; line-height:20px; }
+    body.classic main { padding:20px clamp(18px,2.7vw,38px) 28px; }
+    body.classic .headingrow { align-items:center; }
+    body.classic h1 { font-size:clamp(27px,3vw,36px); }
+    body.classic .intro { max-width:760px; font-size:15px; line-height:1.5; }
+    body.classic .retrosave { margin:0 0 14px; }
+    body.classic .card { box-shadow:2px 2px #aaa; }
+    body.classic .cardhead, body.classic .casehead { padding:12px 14px; }
+    body.classic .fields { padding:15px; gap:14px 16px; }
+    body.classic .field input { height:42px; }
+    body.classic .metrics { gap:9px; }
+    body.classic .metric { padding:12px; }
+    body.classic .metric strong { font-size:clamp(22px,2vw,31px); overflow-wrap:anywhere; }
+    .decision-flow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:0 0 16px; border:1px solid #111; background:#fff; }
+    .flow-step { display:grid; grid-template-columns:30px 1fr; align-items:center; column-gap:9px; min-height:58px; padding:8px 12px; color:#111 !important; text-decoration:none; border-right:1px solid #777; }
+    .flow-step:last-child { border-right:0; }
+    @media (hover: hover) and (pointer: fine) { .flow-step:hover { background:#eee; } }
+    .flow-step > span { grid-row:span 2; display:grid; place-items:center; width:26px; height:26px; border:1px solid #111; border-radius:50%; font-weight:700; }
+    .flow-step strong { font-size:13px; }
+    .flow-step small { color:#444; font-size:11px; }
+    .flow-step[aria-current="step"] { background:#111; color:#fff !important; }
+    .flow-step[aria-current="step"] > span { border-color:#fff; }
+    .flow-step[aria-current="step"] small { color:#e5e5e5; }
+    .step-help { margin:4px 0 0; max-width:740px; color:#333; font-size:12px; font-weight:400; }
+    body.classic #economics,body.classic #scenarios,body.classic #decision { scroll-margin-top:44px; }
+    body.classic .grid { grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:14px; }
+    body.classic .grid > .column:first-child, body.classic .grid > .results { display:contents; }
+    body.classic #economics { grid-column:1 / -1; }
+    body.classic #economics .fields { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    body.classic #economics .field.span2 { grid-column:auto; }
+    body.classic #economics #dateRangeField { grid-column:span 2; }
+    body.classic #scenarios { grid-column:1; }
+    body.classic .results > .card:first-child { grid-column:2; align-self:start; }
+    body.classic #decision { grid-column:1 / -1; }
+    body.classic .fineprint { grid-column:1 / -1; }
+    body.classic #decision .choices { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .result-explainer { margin:0 12px; padding:9px 10px; border-left:3px solid #111; background:#eee; font-size:12px; line-height:1.45; }
+    .calc-details { margin:8px 12px 12px; font-size:11px; }
+    .calc-details summary { cursor:pointer; text-decoration:underline; }
+    .calc-details p { margin:5px 0 0; line-height:1.45; }
+    .planner-title { display:flex; align-items:center; gap:14px; }
+    .planner-title h1 { min-width:0; line-height:1.1; }
+    .glowave-mark { display:block; flex:0 0 auto; width:112px; height:auto; padding:5px 7px; border:1px solid #111; background:#111; image-rendering:pixelated; filter:grayscale(1); }
+    .cost-group { grid-column:1 / -1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 16px; padding:10px 12px 12px; border-left:3px solid #aaa; background:#f5f5f5; }
+    .cost-group-heading { grid-column:1 / -1; }
+    .cost-group-heading strong { font-size:13px; }
+    .cost-group-heading p { margin:2px 0 0; color:#444; font-size:11px; }
+    .cost-group .field input { background:#fff; }
+    .estimate-help { grid-column:1 / -1; padding-top:7px; border-top:1px solid #ccc; font-size:11px; }
+    .estimate-help summary { cursor:pointer; font-weight:700; text-decoration:underline; }
+    .estimate-help ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 20px; margin:8px 0 2px; padding-left:18px; color:#333; line-height:1.4; }
+    .print-dialog { width:min(470px,calc(100% - 28px)); padding:0; border:2px solid #111; background:#fff; color:#111; box-shadow:7px 8px rgba(0,0,0,.3); }
+    .print-dialog::backdrop { background:rgba(0,0,0,.48); }
+    .print-dialog-head { padding:11px 14px; border-bottom:1px solid #111; background:repeating-linear-gradient(to bottom,#fff 0 1px,#bbb 1px 2px); font-weight:700; }
+    .print-dialog-body { padding:16px; }
+    .print-dialog-body p { margin:0; line-height:1.5; }
+    .print-dialog-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+    .print-dialog button:focus-visible { outline:2px dotted #111; outline-offset:3px; }
+    @media (prefers-reduced-motion:no-preference) { .metric strong { transition:color .18s ease; } .metric strong.metric-updated { animation:metric-update .35s ease-out; } @keyframes metric-update { 0%{background:#ddd} 100%{background:transparent} } }
+    @media (prefers-reduced-motion:reduce) { .flow-step { scroll-behavior:auto; } .metric strong.metric-updated { animation:none; } }
+    @media (max-width:1100px) { body.classic .notice,body.classic .layout { width:calc(100% - 28px); } }
+    @media (max-width:900px) { body.classic .grid { grid-template-columns:1fr; } body.classic #economics .fields { grid-template-columns:repeat(2,minmax(0,1fr)); } body.classic #economics .field.span2 { grid-column:1 / -1; } body.classic #economics #dateRangeField { grid-column:1/-1; } body.classic #scenarios,body.classic .results > .card:first-child,body.classic #decision,body.classic .fineprint { grid-column:1; } body.classic #decision .choices { grid-template-columns:1fr; } }
+    html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+    button, a, [role="button"], summary { touch-action: manipulation; }
+    button, [role="button"] { -webkit-user-select: none; user-select: none; }
+    @media (max-width:600px) {
+      body.classic .topbar {
+        height: calc(44px + env(safe-area-inset-top, 0px));
+        min-height: calc(44px + env(safe-area-inset-top, 0px));
+        padding: env(safe-area-inset-top, 0px) 4px 0;
+      }
+      .mac-menu > button { min-width:35px; min-height:44px; padding:0 7px; font-size:12px; }
+      .mac-menu:first-child > button { min-width:36px; min-height:44px; }
+      .mac-dropdown { top:44px; }
+      .mac-dropdown button { min-height:44px; }
+      #tourBtn { min-height:44px !important; padding:0 7px !important; font-size:10px !important; }
+      body.classic .notice,body.classic .layout { width:calc(100% - 12px); }
+      body.classic .notice { margin-top:10px; }
+      body.classic main { padding:14px 10px 18px; }
+      .headingrow { align-items:flex-start; flex-direction:column; }
+      .planner-title { align-items:flex-start; gap:9px; }
+      .glowave-mark { width:83px; padding:4px; }
+      .decision-flow { grid-template-columns:1fr; }
+      .flow-step { min-height:48px; border-right:0; border-bottom:1px solid #777; }
+      .flow-step:last-child { border-bottom:0; }
+      body.classic #economics .fields { grid-template-columns:1fr; }
+      body.classic #economics .field.span2,body.classic #economics #dateRangeField { grid-column:1; }
+      body.classic .scenario-table th[scope="row"] { width:92px; }
+      body.classic .scenario-table .case-entry input { width:72px; max-width:100%; }
+      .cost-group { grid-template-columns:1fr; padding:9px; }
+      .cost-group-heading,.estimate-help { grid-column:1; }
+      .estimate-help ul { grid-template-columns:1fr; }
+      .actions .button { min-height:44px; }
+      .season-mode label { min-height:44px; }
+      .estimate-help summary, .calc-details summary { min-height:44px; display:flex; align-items:center; }
+      .onboarding .button, .onboarding-skip { min-height:44px; }
+      body.classic #economics,body.classic #scenarios,body.classic #decision { scroll-margin-top:calc(52px + env(safe-area-inset-top, 0px)); }
+    }
+    @media (pointer: coarse) {
+      input, textarea, select { font-size:16px !important; }
+    }
+    @media print { body.classic { margin:0; background:#fff; } body.classic .topbar,body.classic .layout::before,.decision-flow,dialog { display:none !important; } body.classic .notice { width:100%; margin:0 0 4px; } body.classic .layout { width:100%; margin:0; } body.classic .grid { grid-template-columns:1.04fr .96fr; } body.classic .grid > .column:first-child,body.classic .grid > .results { display:grid; } body.classic #economics,body.classic #scenarios,body.classic .results > .card:first-child,body.classic #decision,body.classic .fineprint { grid-column:auto; } body.classic #economics .fields { grid-template-columns:1fr 1fr; } body.classic #economics #dateRangeField { grid-column:1/-1; } body.classic #decision .choices { grid-template-columns:1fr; } body.classic .cost-group { grid-column:1/-1; } body.classic .result-explainer { display:block; margin:0 5px; padding:4px 6px; font-size:6.4pt; } body.classic .cost-group { padding:4px 6px; background:#fff; } body.classic .cost-group-heading p { font-size:6pt; } body.classic .estimate-help { display:none; } body.classic .planner-title { gap:8px; } body.classic .glowave-mark { width:58px; padding:2px; } }
   </style>
+</head>
 <body class="classic">
   <header class="topbar">
     <nav class="mac-menus" aria-label="Menu bar">
-      <div class="mac-menu"><button type="button" aria-label="Apple menu" aria-expanded="false"></button><div class="mac-dropdown" hidden><button type="button" data-action="about">About Season Order Planner…</button></div></div>
-      <div class="mac-menu"><button type="button" aria-expanded="false">File</button><div class="mac-dropdown" hidden><button type="button" data-action="print">Print Worksheet…</button><button type="button" data-action="reset">Reset Figures to 0</button><button type="button" data-action="examples">Example Numbers</button></div></div>
-      <div class="mac-menu"><button type="button" aria-expanded="false">Go</button><div class="mac-dropdown" hidden><button type="button" data-jump="economics">Season inputs</button><button type="button" data-jump="scenarios">Sales estimates</button><button type="button" data-jump="results">Required sales pace</button><button type="button" data-jump="decision">Order decision</button></div></div>
+      <div class="mac-menu"><button type="button" aria-label="Apple menu" aria-expanded="false"></button><div class="mac-dropdown" hidden><button type="button" data-action="about">About Season Order Planner…</button><button type="button" data-action="tour">How it works</button></div></div>
+      <div class="mac-menu"><button type="button" aria-expanded="false">File</button><div class="mac-dropdown" hidden><button type="button" data-action="print">Print Decision Sheet…</button><button type="button" data-action="reset">Reset to Default</button></div></div>
+      <div class="mac-menu"><button type="button" aria-expanded="false">Edit</button><div class="mac-dropdown" hidden><button type="button" data-action="select-all">Select All</button></div></div>
+      <div class="mac-menu"><button type="button" aria-expanded="false">View</button><div class="mac-dropdown" hidden><button type="button" data-target="economics">Season Economics</button><button type="button" data-target="scenarios">Sales Cases</button><button type="button" data-target="decision">Your Next Move</button></div></div>
+      <div class="mac-menu"><button type="button" aria-expanded="false">Special</button><div class="mac-dropdown" hidden><button type="button" data-action="tour">How it works</button><button type="button" data-action="reset">Reset to Default</button></div></div>
     </nav>
-    <span class="topbar-name">Season Order Planner</span>
+    <button class="button" type="button" id="tourBtn">How it works</button>
   </header>
-  <div class="desktop-icons" aria-label="Desktop">
-    <button class="desktop-icon" type="button" id="openPlanner" aria-label="Open Season Order Planner"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="26" height="26"/><path d="M3 10h26M6 6h3"/></svg><span>Season Planner</span></button>
-    <div class="desktop-icon" aria-label="Macintosh HD"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h22v22H5zM5 20h22M9 24h8M24 24h1"/></svg><span>Macintosh HD</span></div>
-    <div class="desktop-icon" aria-label="Trash"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 9h20M11 6h10M8 10l2 17h12l2-17M12 13v10M16 13v10M20 13v10"/></svg><span>Trash</span></div>
-  </div>
+  <section class="onboarding" id="onboarding" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle" aria-describedby="onboardingDescription" hidden>
+    <div class="onboarding-panel">
+      <div class="onboarding-titlebar">
+        <span class="onboarding-mark"><img src="glowave-logo-8bit.png" alt=""> SEASON ORDER PLANNER</span>
+        <span class="onboarding-step" id="onboardingStep">Step 1 of 3</span>
+      </div>
+      <div class="onboarding-content">
+        <div class="onboarding-progress" aria-label="Onboarding progress"><span aria-current="step"></span><span></span><span></span></div>
+        <div class="onboarding-copy" aria-live="polite">
+          <h1 id="onboardingTitle" tabindex="-1">Start with the season you need</h1>
+          <p id="onboardingDescription">Set your income goal, costs, and selling window. The planner works out the sales pace that would meet your goal.</p>
+        </div>
+        <div class="onboarding-art" id="onboardingArt" aria-hidden="true">
+          <div class="tour-row"><span class="tour-label">Personal income target</span><strong>Your goal</strong></div>
+          <div class="tour-row"><span class="tour-label">Selling price − unit cost</span><strong>Contribution per sale</strong></div>
+          <div class="tour-row"><span class="tour-label">Season length + workdays</span><strong>Weekly and daily pace</strong></div>
+        </div>
+        <div class="onboarding-foot">
+          <button class="onboarding-skip" type="button" id="skipTour">Skip tour</button>
+          <div class="onboarding-nav"><button class="button" type="button" id="backTour" disabled>Back</button><button class="button primary" type="button" id="nextTour">Next</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
   <div class="layout" id="plannerLayout">
-    <div class="window-title" id="windowTitle" tabindex="0" aria-label="Move planner window with arrow keys"><button class="window-close" type="button" id="closePlanner" aria-label="Close planner"></button><span>Season Order Planner</span></div>
+    <div class="notice">Sales cases are assumptions, not a demand forecast.</div>
     <main>
-      <header class="page-head">
-        <div class="brand-lockup">
-          <img class="glowave-mark" src="glowave-logo-8bit.png" alt="Glowave">
-          <div>
-            <h1>Plan your season order</h1>
-            <p class="lead">Enter the income you want to make this season, then add your price, costs, and season length. The planner calculates how many units to sell in total, each week, and each workday to reach your goal.</p>
-          </div>
+      <div class="headingrow">
+        <div>
+          <div class="planner-title"><img class="glowave-mark" src="glowave-logo-8bit.png" alt="Glowave"><h1>What should you commit to next season?</h1></div>
+          <p class="intro">Compare your income goal with last season’s sales and three sales cases. Then choose a full season, a smaller first order, or another use for your time and money.</p>
         </div>
         <div class="actions">
-          <span class="save-status" id="saveStatus" aria-live="polite">Figures save in this browser.</span>
-          <button class="button" type="button" id="resetBtn">Reset figures to 0</button>
-          <button class="button" type="button" id="examplesBtn">Example numbers</button>
-          <button class="button primary" type="button" id="printBtn">Print worksheet</button>
+          <button class="button" type="button" id="resetBtn">RESET TO DEFAULT</button>
+          <button class="button primary" type="button" id="printBtn">PRINT DECISION SHEET</button>
         </div>
-      </header>
-      <p class="print-meta">Decision worksheet — Printed <span id="printDate"></span></p>
+      </div>
+      <p class="print-meta">Decision worksheet • Printed <span id="printDate"></span></p>
+      <p class="retrosave" id="saveStatus" aria-live="polite">Your numbers save automatically on this device.</p>
 
-      <div class="workspace">
-        <div class="input-column">
-          <section class="panel" id="economics" aria-labelledby="economicsTitle">
-            <header class="panel-head"><h2 id="economicsTitle">Set your season numbers</h2><p>Start with the amount you want to take home. Add your season details and costs to calculate your sales target.</p></header>
+      <nav class="decision-flow" aria-label="Planner steps">
+        <a class="flow-step" href="#economics" aria-current="step"><span>1</span><strong>Set your season</strong><small>Goal, costs, and time</small></a>
+        <a class="flow-step" href="#scenarios"><span>2</span><strong>Compare sales cases</strong><small>Low, typical, and high</small></a>
+        <a class="flow-step" href="#decision"><span>3</span><strong>Choose your next move</strong><small>Before placing an order</small></a>
+      </nav>
+
+      <div class="grid">
+        <div class="column">
+          <section class="card" id="economics">
+            <div class="cardhead"><div><h2>What does a season need to earn?</h2><p class="step-help">Use records when available. Estimates are fine to start.</p></div></div>
             <div class="fields">
-              <h3 class="group-title">Income goal</h3>
-              <div class="field"><label for="incomeGoal">Personal income goal <span class="field-unit">$</span></label><input id="incomeGoal" type="text" inputmode="decimal" value="20000"></div>
-              <div class="field"><label for="share">Your share of profit <span class="field-unit">percent</span></label><input id="share" type="text" inputmode="numeric" value="50" aria-describedby="shareRange"><span class="sr-only" id="shareRange">Enter a number from 1 to 100.</span></div>
-
-              <h3 class="group-title">Season length and workdays</h3>
-              <div class="field wide">
-                <span class="field-label" id="seasonModeLabel">Set the season by</span>
+              <details class="estimate-help">
+                <summary>Need help estimating your numbers?</summary>
+                <ul>
+                  <li>Use order records or receipts for last season’s units and costs.</li>
+                  <li>For each sale, include product, packaging, fees, and any shipping subsidy.</li>
+                  <li>Count a fee once as a one-time expense or as monthly overhead, not both.</li>
+                  <li>Use low, typical, and high sales cases you can explain; none is a forecast.</li>
+                  <li>Count days spent selling, making, or fulfilling orders, not all calendar days.</li>
+                  <li>Estimates are fine when records are missing. Note their basis in the evidence section below.</li>
+                </ul>
+              </details>
+              <div class="field"><label for="incomeGoal">Personal income target <span class="tag estimate">Estimate</span></label><input id="incomeGoal" type="text" inputmode="decimal" value="20000"><div class="hint">Your take-home share, before personal taxes.</div></div>
+              <div class="field"><label for="share">Your share of business profit</label><input id="share" type="text" inputmode="numeric" value="50"><div class="hint">Enter a percentage from 1 to 100.</div></div>
+              <div class="field"><label for="price">Selling price per unit</label><input id="price" type="text" inputmode="decimal" value="249"><div class="hint">Use the price you expect customers to pay.</div></div>
+              <div class="field"><label for="unitCost">Cost per unit sold</label><input id="unitCost" type="text" inputmode="decimal" value="50"><div class="hint">Product, packaging, fees, shipping subsidy, and other per-sale costs.</div></div>
+              <section class="cost-group span2" aria-labelledby="costGroupTitle">
+                <div class="cost-group-heading"><strong id="costGroupTitle">Extra season expenses</strong><p>Add costs not included in the cost per item. Leave blank if none.</p></div>
+                <div class="field"><label for="seasonCost">One-time expenses</label><input id="seasonCost" type="text" inputmode="decimal" placeholder="0"><div class="hint">Booth fees, setup, travel, or product photography.</div></div>
+                <div class="field"><label for="monthlyCost">Monthly overhead</label><input id="monthlyCost" type="text" inputmode="decimal" placeholder="0"><div class="hint">Storage, software, insurance, or another recurring cost. Counted only for your season length.</div></div>
+              </section>
+              <div class="field"><label for="lastSales">Units sold last season <span class="tag recorded">Record</span></label><input id="lastSales" type="text" inputmode="numeric" value="10"><div class="hint">Replace the example with a number from your records.</div></div>
+              <div class="field span2">
+                <label id="seasonModeLabel">Choose your selling season</label>
                 <div class="season-mode" role="group" aria-labelledby="seasonModeLabel">
-                  <label><input type="radio" name="seasonMode" value="weeks" checked> Weeks</label>
-                  <label><input type="radio" name="seasonMode" value="dates"> Calendar dates</label>
+                  <label><input type="radio" name="seasonMode" value="weeks" checked> Number of weeks</label>
+                  <label><input type="radio" name="seasonMode" value="dates"> Start and end dates</label>
                 </div>
+                <div class="hint">Choose the weeks option or enter calendar dates. Both include the whole selling season.</div>
               </div>
-              <div class="field" id="weeksField"><label for="seasonWeeks">Season length <span class="field-unit">1–52 weeks</span></label><input id="seasonWeeks" type="text" inputmode="numeric" value="12"></div>
-              <div class="field wide" id="dateRangeField" hidden>
+              <div class="field" id="weeksField"><label for="seasonWeeks">Selling season length (weeks)</label><input id="seasonWeeks" type="text" inputmode="numeric" value="12"><div class="hint">Enter 1–52 weeks.</div></div>
+              <div class="field span2" id="dateRangeField" hidden>
                 <div class="date-fields">
-                  <div class="field"><label for="seasonStart">Season begins</label><input id="seasonStart" type="date"></div>
-                  <div class="field"><label for="seasonEnd">Season ends</label><input id="seasonEnd" type="date"></div>
+                  <div><label for="seasonStart">Season begins</label><input id="seasonStart" type="date"></div>
+                  <div><label for="seasonEnd">Season ends</label><input id="seasonEnd" type="date"></div>
                 </div>
-                <span class="sr-only">Choose a span of up to 366 days, including both dates.</span>
+                <div class="hint">The dates include both the first and last day. Choose a span of up to 366 days.</div>
               </div>
-              <div class="field"><label for="daysPerWeek">Workdays each week <span class="field-unit">1–7</span></label><input id="daysPerWeek" type="text" inputmode="numeric" value="5"></div>
+              <div class="field"><label for="daysPerWeek">Days per week you plan to work</label><input id="daysPerWeek" type="text" inputmode="numeric" value="5"><div class="hint">Used to calculate the sales pace per workday (1–7).</div></div>
+            </div>
+          </section>
 
-              <h3 class="group-title">Price and costs per sale</h3>
-              <div class="field"><label for="price">Selling price <span class="field-unit">per unit</span></label><input id="price" type="text" inputmode="decimal" value="249"></div>
-              <div class="field"><label for="unitCost">Cost to fulfill <span class="field-unit">per unit</span></label><input id="unitCost" type="text" inputmode="decimal" value="50"></div>
-              <fieldset class="cost-group">
-                <legend class="cost-group-title">Other season expenses</legend>
-                <div class="field"><label for="seasonCost">One-time expenses <span class="field-unit">dollars</span></label><input id="seasonCost" type="text" inputmode="decimal" placeholder="0"></div>
-                <div class="field"><label for="monthlyCost">Monthly expenses <span class="field-unit">dollars</span></label><input id="monthlyCost" type="text" inputmode="decimal" placeholder="0"></div>
-              </fieldset>
+          <section class="card" id="scenarios">
+            <div class="casehead"><h2>What might next season look like?</h2><p>Enter your low, typical, and high sales estimates.</p></div>
+            <div class="tablewrap">
+              <table class="scenario-table">
+                <thead><tr><th scope="col">Sales case</th><th scope="col">Outcome</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><div class="case-entry"><strong>Low</strong><label class="sr-only" for="lowSales">Low sales units</label><input id="lowSales" type="text" inputmode="numeric" value="10"></div></th><td class="scenario-outcome"><div><span>Business profit</span><strong id="lowProfit">—</strong></div><div><span>Your income</span><span id="lowIncome">—</span></div><div><span>Change vs last season</span><span id="lowChange">—</span></div><div><span>Meets target?</span><span id="lowMeets">—</span></div></td></tr>
+                  <tr><th scope="row"><div class="case-entry"><strong>Typical</strong><label class="sr-only" for="typSales">Typical sales units</label><input id="typSales" type="text" inputmode="numeric" value="100"></div></th><td class="scenario-outcome"><div><span>Business profit</span><strong id="typProfit">—</strong></div><div><span>Your income</span><span id="typIncome">—</span></div><div><span>Change vs last season</span><span id="typChange">—</span></div><div><span>Meets target?</span><span id="typMeets">—</span></div></td></tr>
+                  <tr><th scope="row"><div class="case-entry"><strong>High</strong><label class="sr-only" for="highSales">High sales units</label><input id="highSales" type="text" inputmode="numeric" value="1000"></div></th><td class="scenario-outcome"><div><span>Business profit</span><strong id="highProfit">—</strong></div><div><span>Your income</span><span id="highIncome">—</span></div><div><span>Change vs last season</span><span id="highChange">—</span></div><div><span>Meets target?</span><span id="highMeets">—</span></div></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <section class="uncertainty" aria-labelledby="uncertaintyTitle">
+              <h3 id="uncertaintyTitle">How much to trust this range?</h3>
+              <div class="basis-controls">
+                <div class="basis-control">
+                  <label for="basisType">Evidence behind the sales cases</label>
+                  <select id="basisType">
+                    <option value="Planning estimates only">Planning estimates only</option>
+                    <option value="One prior selling season">One prior selling season</option>
+                    <option value="Multiple prior selling seasons">Multiple prior selling seasons</option>
+                    <option value="A sales event" selected>A sales event</option>
+                    <option value="A customer or market test">A customer or market test</option>
+                    <option value="Other evidence">Other evidence</option>
+                  </select>
+                </div>
+                <div class="basis-control">
+                  <label for="basisNote">Source, amount of evidence, and limits</label>
+                  <input id="basisNote" type="text" value="10 full-price sales at the January 2026 boat show; one in-person event, no cold-online or paid-ad results. Future case volumes are planning judgments, not estimates from this event.">
+                </div>
+              </div>
+              <p class="hint">Name how much evidence the cases rest on and what it does not cover. The app does not verify the source.</p>
+              <p class="uncertainty-summary">
+                <strong id="uncertaintyRange" role="status" aria-live="polite"></strong>
+                <span id="uncertaintyDetails"></span>
+              </p>
+            </section>
+            <div class="outcome" id="scenarioMessage" aria-live="polite"></div>
+          </section>
+        </div>
+
+        <div class="column results">
+          <section class="card">
+            <div class="cardhead"><div><h2>Sales needed to reach your goal</h2></div></div>
+            <p class="result-explainer">Required units are the sales needed to reach your income goal after costs and your share of profit. Weekly and workday figures spread that total across your selling season.</p>
+            <div class="metrics">
+              <div class="metric"><span class="metric-label">Required units</span><strong id="requiredUnits">—</strong></div>
+              <div class="metric"><span class="metric-label">Units / week</span><strong id="weeklyUnits">—</strong><small id="weeklyHint">Across your selling season</small></div>
+              <div class="metric"><span class="metric-label">Units / workday</span><strong id="dailyUnits">—</strong><small id="dailyHint">Based on your planned workdays</small></div>
+              <div class="metric"><span class="metric-label">Left per sale</span><strong id="unitContribution">—</strong><small>Selling price minus per-sale costs; before season expenses.</small></div>
             </div>
             <div class="validation" id="inputIssues" role="alert" hidden></div>
             <div class="validation warning" id="inputWarnings" role="status" hidden></div>
+            <details class="calc-details"><summary>How this is calculated</summary><p class="hint" id="requiredHint" aria-live="polite"></p></details>
+            <div class="outcome" id="targetMessage" aria-live="polite"></div>
+            <div class="bar" aria-hidden="true" style="margin:0 15px 15px"><div class="barfill" id="progress"></div></div>
           </section>
-
-          <section class="panel" id="scenarios" aria-labelledby="scenariosTitle">
-            <header class="panel-head"><h2 id="scenariosTitle">How many units might you sell?</h2></header>
-            <p class="case-intro">Enter a low, typical, and high estimate. These are your scenarios, not a demand forecast.</p>
-            <div class="field last-season"><label for="lastSales">Units sold last season</label><input id="lastSales" type="text" inputmode="numeric" value="10"></div>
-            <div class="scenario-case">
-              <div class="case-entry"><label for="lowSales">Low case units</label><input id="lowSales" type="text" inputmode="numeric" value="10"></div>
-              <dl class="case-results"><div><dt>Business profit</dt><dd id="lowProfit">—</dd></div><div><dt>Your income</dt><dd id="lowIncome">—</dd></div><div><dt>Change from last season</dt><dd id="lowChange">—</dd></div><div><dt>Meets income goal</dt><dd id="lowMeets">—</dd></div></dl>
-            </div>
-            <div class="scenario-case">
-              <div class="case-entry"><label for="typSales">Typical case units</label><input id="typSales" type="text" inputmode="numeric" value="100"></div>
-              <dl class="case-results"><div><dt>Business profit</dt><dd id="typProfit">—</dd></div><div><dt>Your income</dt><dd id="typIncome">—</dd></div><div><dt>Change from last season</dt><dd id="typChange">—</dd></div><div><dt>Meets income goal</dt><dd id="typMeets">—</dd></div></dl>
-            </div>
-            <div class="scenario-case">
-              <div class="case-entry"><label for="highSales">High case units</label><input id="highSales" type="text" inputmode="numeric" value="1000"></div>
-              <dl class="case-results"><div><dt>Business profit</dt><dd id="highProfit">—</dd></div><div><dt>Your income</dt><dd id="highIncome">—</dd></div><div><dt>Change from last season</dt><dd id="highChange">—</dd></div><div><dt>Meets income goal</dt><dd id="highMeets">—</dd></div></dl>
-            </div>
-            <div class="result-message" id="scenarioMessage" aria-live="polite"></div>
-            <p class="uncertainty-summary"><strong id="uncertaintyRange" role="status" aria-live="polite"></strong></p>
-            <details class="evidence">
-              <summary>What supports these sales cases?</summary>
-              <div class="evidence-body">
-                <div class="fields">
-                  <div class="field"><label for="basisType">Evidence source</label><select id="basisType"><option value="Planning estimates only">Planning estimates only</option><option value="One prior selling season">One prior selling season</option><option value="Multiple prior selling seasons">Multiple prior selling seasons</option><option value="A sales event" selected>A sales event</option><option value="A customer or market test">A customer or market test</option><option value="Other evidence">Other evidence</option></select></div>
-                  <div class="field"><label for="basisNote">What supports the numbers?</label><input id="basisNote" type="text" value="10 full-price sales at the January 2026 boat show; one in-person event. Future cases are planning judgments."></div>
-                </div>
-                <p class="hint">Record the source and limits of the evidence.</p>
-                <p class="hint" id="uncertaintyDetails"></p>
+          <section class="card" id="decision">
+            <div class="cardhead"><div><h2>Choose your next move</h2></div></div>
+            <div class="decide">
+              <div class="choices">
+                <label class="choice"><input type="radio" name="move" value="full"><span><b>Commit to a full season</b><span>Order for the season you’re planning to run.</span></span></label>
+                <label class="choice"><input type="radio" name="move" value="small"><span><b>Cap the risk with a smaller first order</b><span>Limit inventory and decide what evidence would justify a reorder.</span></span></label>
+                <label class="choice"><input type="radio" name="move" value="elsewhere"><span><b>Put the time and money elsewhere</b><span>Do not commit to this season under the current assumptions.</span></span></label>
               </div>
-            </details>
-          </section>
-        </div>
-
-        <aside class="results-column" aria-label="Calculated results">
-          <section class="panel" id="results" aria-labelledby="resultsTitle">
-            <header class="panel-head"><h2 id="resultsTitle">Your target pace</h2></header>
-            <div class="result-hero"><span class="eyebrow">Required units</span><strong id="requiredUnits">—</strong><small>sales to reach your personal income goal</small></div>
-            <div class="pace-grid">
-              <div class="pace-item"><span>Sales each week</span><strong id="weeklyUnits">—</strong><small id="weeklyHint">Across your season</small></div>
-              <div class="pace-item"><span>Sales each workday</span><strong id="dailyUnits">—</strong><small id="dailyHint">Based on your workdays</small></div>
-              <div class="pace-item"><span>Profit left per sale</span><strong id="unitContribution">—</strong><small>Price less unit cost</small></div>
+              <div class="decisionnote"><label for="reason">What would make you change this plan?</label><input id="reason" type="text" placeholder="A sales result, cost change, or date to review"></div>
+              <div class="status" id="status" aria-live="polite"></div>
             </div>
-            <div class="result-message" id="targetMessage" aria-live="polite"></div>
-            <details class="calc-details"><summary>Calculation</summary><p id="requiredHint"></p></details>
-            <p class="result-explainer">Change any figure to update these results.</p>
           </section>
-        </aside>
-      </div>
-
-      <section class="decision-panel" id="decision" aria-labelledby="decisionTitle">
-        <header class="panel-head"><h2 id="decisionTitle">Your next move</h2></header>
-        <p>Choose the commitment that fits these figures.</p>
-        <div class="choices">
-          <label class="choice"><input type="radio" name="move" value="full"><span><b>Commit to a full season</b><span>Order for the season you plan to run.</span></span></label>
-          <label class="choice"><input type="radio" name="move" value="small"><span><b>Start with a smaller order</b><span>Limit the first commitment and reassess.</span></span></label>
-          <label class="choice"><input type="radio" name="move" value="elsewhere"><span><b>Use the time and money elsewhere</b><span>Hold off on this season.</span></span></label>
+          <p class="fineprint">This planner calculates from the figures you enter. It does not estimate demand, verify your costs, or recommend an order size. Example figures are fictional and shown only to demonstrate the prototype.</p>
         </div>
-        <div class="decisionnote"><label for="reason">What would change your plan?</label><input id="reason" type="text" placeholder="A sales result, cost change, or review date"></div>
-        <div class="status" id="status" aria-live="polite"></div>
-      </section>
+      </div>
     </main>
   </div>
   <dialog class="print-dialog" id="printDialog" aria-labelledby="printDialogTitle">
     <div class="print-dialog-head" id="printDialogTitle">Print your decision sheet</div>
-    <div class="print-dialog-body"><p>The worksheet includes your figures, sales cases, target pace, and selected next move.</p><div class="print-dialog-actions"><button class="button" type="button" id="cancelPrint">Cancel</button><button class="button primary" type="button" id="confirmPrint">Print worksheet</button></div></div>
+    <div class="print-dialog-body">
+      <p>The worksheet includes your season inputs, the three sales cases, required weekly and workday pace, and any next move you recorded. Review estimates before printing.</p>
+      <div class="print-dialog-actions">
+        <button class="button" type="button" id="cancelPrint">Cancel</button>
+        <button class="button primary" type="button" id="confirmPrint">Open print settings</button>
+      </div>
+    </div>
   </dialog>
   <script>
     const ids = ['incomeGoal', 'share', 'price', 'unitCost', 'seasonCost', 'monthlyCost', 'lastSales', 'seasonWeeks', 'daysPerWeek', 'lowSales', 'typSales', 'highSales'];
     const stateKey = 'glowave-season-order-planner-v3';
     const $ = (id) => document.getElementById(id);
-    const planner = $('plannerLayout');
-    const titleBar = $('windowTitle');
-    let windowOffset = { x: 0, y: 0 };
-    function placeWindow() { planner.style.transform = `translate(${windowOffset.x}px, ${windowOffset.y}px)`; }
-    $('closePlanner').addEventListener('click', () => { planner.hidden = true; $('openPlanner').focus(); });
-    $('openPlanner').addEventListener('click', () => { planner.hidden = false; windowOffset = { x: 0, y: 0 }; placeWindow(); $('closePlanner').focus(); });
-    titleBar.addEventListener('keydown', event => {
-      if (event.target !== titleBar) return;
-      const moves = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
-      if (!moves[event.key]) return;
-      event.preventDefault();
-      const rect = titleBar.getBoundingClientRect();
-      windowOffset.x += Math.min(window.innerWidth - 40 - rect.left, Math.max(40 - rect.right, moves[event.key][0]));
-      windowOffset.y += Math.min(window.innerHeight - 40 - rect.top, Math.max(36 - rect.top, moves[event.key][1]));
-      placeWindow();
-    });
-    titleBar.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || event.target.closest('button')) return;
-      event.preventDefault();
-      const start = { x: event.clientX, y: event.clientY, ...windowOffset };
-      titleBar.setPointerCapture(event.pointerId);
-      const move = e => {
-        const rect = titleBar.getBoundingClientRect();
-        const baseLeft = rect.left - windowOffset.x;
-        const baseTop = rect.top - windowOffset.y;
-        const minX = 40 - rect.width - baseLeft;
-        const maxX = window.innerWidth - 40 - baseLeft;
-        const minY = 36 - baseTop;
-        const maxY = window.innerHeight - 40 - baseTop;
-        windowOffset = { x: Math.min(maxX, Math.max(minX, start.x + e.clientX - start.xPointer)), y: Math.min(maxY, Math.max(minY, start.y + e.clientY - start.yPointer)) };
-        placeWindow();
-      };
-      start.xPointer = event.clientX; start.yPointer = event.clientY;
-      const end = () => { titleBar.removeEventListener('pointermove', move); titleBar.removeEventListener('pointerup', end); titleBar.removeEventListener('pointercancel', end); };
-      titleBar.addEventListener('pointermove', move); titleBar.addEventListener('pointerup', end); titleBar.addEventListener('pointercancel', end);
-    });
     const integer = (value) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value);
     const moneyCents = (cents) => {
       const negative = cents < 0n;
@@ -534,7 +1082,7 @@
         const values = Object.fromEntries(ids.map(id => [id, $(id).value]));
         const move = document.querySelector('input[name="move"]:checked')?.value || '';
         localStorage.setItem(stateKey, JSON.stringify({ values, move, reason: $('reason').value, basisType: $('basisType').value, basisNote: $('basisNote').value, seasonMode: selectedSeasonMode(), seasonStart: $('seasonStart').value, seasonEnd: $('seasonEnd').value }));
-        $('saveStatus').textContent = 'Saved in this browser.';
+        $('saveStatus').textContent = 'Your numbers save automatically on this device.';
       } catch {
         $('saveStatus').textContent = 'Automatic saving is unavailable in this browser.';
       }
@@ -617,10 +1165,21 @@
     function clearResults() {
       for (const id of ['requiredUnits', 'weeklyUnits', 'dailyUnits', 'unitContribution', 'weeklyHint', 'dailyHint', 'requiredHint', 'targetMessage', 'scenarioMessage', 'lowChange', 'typChange', 'highChange', 'lowProfit', 'typProfit', 'highProfit', 'lowIncome', 'typIncome', 'highIncome', 'lowMeets', 'typMeets', 'highMeets']) $(id).textContent = '—';
       for (const id of ['lowIncome', 'typIncome', 'highIncome']) $(id).innerHTML = '<strong>—</strong>';
-            $('uncertaintyRange').textContent = 'Scenario range unavailable.';
+      $('progress').style.width = '0%';
+      $('uncertaintyRange').textContent = 'Scenario range unavailable.';
       $('uncertaintyDetails').textContent = 'Correct the figures above to calculate the range.';
     }
-    function updateMetric(id, value) { $(id).textContent = value; }
+    const metricTimers = new WeakMap();
+    function updateMetric(id, value) {
+      const output = $(id);
+      if (output.textContent === value) return;
+      output.textContent = value;
+      output.classList.remove('metric-updated');
+      void output.offsetWidth;
+      output.classList.add('metric-updated');
+      clearTimeout(metricTimers.get(output));
+      metricTimers.set(output, setTimeout(() => output.classList.remove('metric-updated'), 380));
+    }
     function calculate() {
       const { values, errors } = readInputs();
       $('inputIssues').hidden = errors.length === 0;
@@ -629,9 +1188,9 @@
         $('inputWarnings').hidden = true;
         clearResults();
         $('scenarioMessage').textContent = 'Correct the figures above to compare the sales cases.';
-        $('scenarioMessage').className = 'result-message bad';
+        $('scenarioMessage').className = 'outcome bad';
         $('targetMessage').textContent = 'The required volume cannot be calculated until the figures are consistent.';
-        $('targetMessage').className = 'result-message bad';
+        $('targetMessage').className = 'outcome bad';
         return;
       }
 
@@ -661,8 +1220,10 @@
       const seasonMonths = monthCountForSeason(seasonDays);
       const monthLabel = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(seasonMonths);
       $('requiredHint').textContent = `Season costs counted: ${moneyCents(fixedCents)} (${moneyCents(oneTimeCents)} one-time + ${moneyCents(monthlyCents)}/month × ${monthLabel} months). Income is (units × ${moneyCents(marginCents)} contribution − season costs) × ${sharePct}% share. Weekly and daily pace round up to 0.1 unit.`;
-      $('targetMessage').className = 'result-message';
-      $('targetMessage').textContent = 'Last season: ' + integer(last) + ' units. Your target requires ' + (required > last ? integer(required - last) + ' more than last season.' : integer(last - required) + ' fewer than last season.');
+      const maxCase = Math.max(...cases.map(c => c.units));
+      $('progress').style.width = `${required ? Math.min(100, (maxCase / required) * 100) : 100}%`;
+      $('targetMessage').className = 'outcome';
+      $('targetMessage').textContent = `Last season: ${integer(last)} units. Your target requires ${required > last ? `${integer(required - last)} more than last season` : `${integer(last - required)} fewer than last season`}. This comparison does not predict next season.`;
 
       const warnings = [];
       if (last < lowSales) warnings.push('All sales cases are above last season’s recorded sales. Confirm that increase is intentional.');
@@ -684,10 +1245,12 @@
       const basis = $('basisType').value;
       const evidenceNote = $('basisNote').value.trim() || 'No source or amount of evidence entered.';
       $('uncertaintyRange').textContent = `Modeled personal income: ${moneyCents(lowResult.personalCents)}–${moneyCents(highResult.personalCents)}; typical case: ${moneyCents(typicalResult.personalCents)}.`;
-      $('uncertaintyDetails').textContent = integer(lowSales) + '–' + integer(highSales) + ' units. Evidence: ' + basis + '. ' + evidenceNote + ' Calculated with ' + moneyCents(BigInt(Math.round(price * 100))) + ' selling price, ' + moneyCents(BigInt(Math.round(unitCost * 100))) + ' unit cost, ' + moneyCents(fixedCents) + ' season costs, ' + sharePct + '% profit share, and a ' + seasonDescription + ' season.';
+      $('uncertaintyDetails').textContent = `This scenario range comes from your low-to-high sales assumptions (${integer(lowSales)}–${integer(highSales)} units), marked as “${basis}.” Evidence note: ${evidenceNote} `
+        + `It assumes ${moneyCents(BigInt(Math.round(price * 100)))} selling price, ${moneyCents(BigInt(Math.round(unitCost * 100)))} cost per unit, ${moneyCents(fixedCents)} in season costs, a ${sharePct}% profit share, and a ${seasonDescription} season. `
+        + `This is not a probability or statistical confidence interval; the planner cannot tell which case is likely.`;
       const reaches = cases.filter(c => roundRatio((BigInt(c.units) * marginCents - fixedCents) * share, 100n) >= goalCents);
       const message = $('scenarioMessage');
-      message.className = 'result-message';
+      message.className = 'outcome';
       if (reaches.length === 1 && reaches[0].key === 'high') {
         message.textContent = 'Only the high-sales case reaches your income target. The typical case falls short, so the result depends on a stretch outcome.';
         message.classList.add('warn');
@@ -702,22 +1265,6 @@
         message.classList.add('warn');
       }
     }
-    document.querySelectorAll('.mac-menu > button').forEach(button => button.addEventListener('click', () => {
-      const wasOpen = button.getAttribute('aria-expanded') === 'true';
-      document.querySelectorAll('.mac-menu > button').forEach(other => { other.setAttribute('aria-expanded', 'false'); other.nextElementSibling.hidden = true; });
-      button.setAttribute('aria-expanded', String(!wasOpen)); button.nextElementSibling.hidden = wasOpen;
-    }));
-    document.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => {
-      document.querySelectorAll('.mac-menu > button').forEach(item => { item.setAttribute('aria-expanded', 'false'); item.nextElementSibling.hidden = true; });
-      if (button.dataset.action === 'print') $('printBtn').click();
-      if (button.dataset.action === 'reset') $('resetBtn').click();
-      if (button.dataset.action === 'examples') $('examplesBtn').click();
-      if (button.dataset.action === 'about') window.alert('A planning worksheet for comparing an income goal with seasonal costs and sales estimates. It does not forecast demand.');
-    }));
-    document.querySelectorAll('[data-jump]').forEach(button => button.addEventListener('click', () => {
-      document.querySelectorAll('.mac-menu > button').forEach(item => { item.setAttribute('aria-expanded', 'false'); item.nextElementSibling.hidden = true; });
-      document.getElementById(button.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }));
     loadState();
     updateSeasonMode();
     formatNumericFields();
@@ -732,7 +1279,7 @@
     $('reason').addEventListener('input', saveState);
     $('basisType').addEventListener('change', () => { calculate(); saveState(); });
     $('basisNote').addEventListener('input', () => { calculate(); saveState(); });
-    function restoreExampleNumbers() {
+    $('resetBtn').addEventListener('click', () => {
       for (const id of ids) $(id).value = $(id).defaultValue;
       document.querySelectorAll('input[name="move"]').forEach(input => { input.checked = false; });
       document.querySelector('input[name="seasonMode"][value="weeks"]').checked = true;
@@ -742,29 +1289,12 @@
       updateSeasonMode();
       $('reason').value = '';
       $('basisType').value = 'A sales event';
-      $('basisNote').value = $('basisNote').defaultValue;
+      $('basisNote').value = '10 full-price sales at the January 2026 boat show; one in-person event, no cold-online or paid-ad results. Future case volumes are planning judgments, not estimates from this event.';
       formatNumericFields();
       calculate();
       saveState();
-      $('status').textContent = 'Example numbers restored. Replace them with your own figures.';
-    }
-    $('resetBtn').addEventListener('click', () => {
-      for (const id of ids) $(id).value = '0';
-      document.querySelectorAll('input[name="move"]').forEach(input => { input.checked = false; });
-      document.querySelector('input[name="seasonMode"][value="weeks"]').checked = true;
-      document.querySelector('input[name="seasonMode"][value="dates"]').checked = false;
-      $('seasonStart').value = '';
-      $('seasonEnd').value = '';
-      updateSeasonMode();
-      $('reason').value = '';
-      $('basisType').value = 'Planning estimates only';
-      $('basisNote').value = '';
-      formatNumericFields();
-      calculate();
-      saveState();
-      $('status').textContent = 'Figures set to 0. Enter valid season numbers to calculate how many units you need to sell.';
+      $('status').textContent = 'Figures reset to default.';
     });
-    $('examplesBtn').addEventListener('click', restoreExampleNumbers);
     const printDialog = $('printDialog');
     $('printBtn').addEventListener('click', () => {
       if (typeof printDialog.showModal === 'function') printDialog.showModal();
@@ -781,7 +1311,143 @@
       $('status').textContent = labels[input.value];
       saveState();
     }));
+    const flowLinks = [...document.querySelectorAll('.flow-step')];
+    const flowTargets = flowLinks.map(link => document.querySelector(link.getAttribute('href')));
+    function setActiveFlow(target) {
+      if (!target) return;
+      flowLinks.forEach(link => {
+        if (link.getAttribute('href') === `#${target.id}`) link.setAttribute('aria-current', 'step');
+        else link.removeAttribute('aria-current');
+      });
+    }
+    flowLinks.forEach((link, index) => link.addEventListener('click', () => setActiveFlow(flowTargets[index])));
+    if ('IntersectionObserver' in window) {
+      const flowObserver = new IntersectionObserver(entries => {
+        const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActiveFlow(visible.target);
+      }, { rootMargin: '-25% 0px -60% 0px', threshold: [0, .2, .5] });
+      flowTargets.forEach(target => { if (target) flowObserver.observe(target); });
+    }
     calculate();
+
+    const onboardingKey = 'glowave-season-order-planner-onboarding-v1';
+    const onboardingSteps = [
+      {
+        title: 'Decide what to commit before you order',
+        description: 'Compare what a full season, a smaller first order, or putting your time elsewhere could mean for your income goal. The planner calculates scenarios; it does not predict sales.',
+        art: '<div class="tour-choice">Commit to a full season</div><div class="tour-choice selected">Start with a smaller first order</div><div class="tour-choice">Use the time and money elsewhere</div>'
+      },
+      {
+        title: 'Enter the figures you know',
+        description: 'Start with your goal, selling price, costs, last season, and season length. Use records where you have them and estimates for the rest. You can change every number.',
+        art: '<div class="tour-row"><span class="tour-label">Income goal + selling costs</span><strong>1 · Set your season</strong></div><div class="tour-row"><span class="tour-label">Low, typical, high sales</span><strong>2 · Compare cases</strong></div><div class="tour-row"><span class="tour-label">Full, smaller, or elsewhere</span><strong>3 · Choose your move</strong></div>'
+      },
+      {
+        title: 'Read the result, then choose',
+        description: 'Required units means the number of sales needed to reach your goal after costs and your share of profit. Sales cases are possibilities you enter, not a forecast. Record what you would do and what could change your plan.',
+        art: '<div class="tour-row"><span class="tour-label">Required units</span><strong>Sales to reach your goal</strong></div><div class="tour-row"><span class="tour-label">Units per week / workday</span><strong>Your pace</strong></div><div class="tour-row"><span class="tour-label">Low / typical / high</span><strong>Your scenarios</strong></div>'
+      }
+    ];
+    let onboardingIndex = 0;
+    let focusBeforeOnboarding = null;
+    const onboarding = $('onboarding');
+    const plannerLayout = $('plannerLayout');
+    const topbar = document.querySelector('.topbar');
+    const notice = document.querySelector('.notice');
+    const onboardingTitle = $('onboardingTitle');
+    const onboardingDescription = $('onboardingDescription');
+    const onboardingArt = $('onboardingArt');
+    const onboardingStep = $('onboardingStep');
+    const progressSteps = [...document.querySelectorAll('.onboarding-progress span')];
+    const menuButtons = [...document.querySelectorAll('.mac-menu > button')];
+    let lastFocusedField = null;
+    document.addEventListener('focusin', event => {
+      if (event.target.matches('input, textarea, select')) lastFocusedField = event.target;
+    });
+    function closeMenus() { menuButtons.forEach(button => { button.setAttribute('aria-expanded','false'); button.nextElementSibling.hidden = true; }); }
+    menuButtons.forEach(button => button.addEventListener('click', event => {
+      event.stopPropagation(); const wasOpen = button.getAttribute('aria-expanded') === 'true'; closeMenus();
+      button.setAttribute('aria-expanded', String(!wasOpen)); button.nextElementSibling.hidden = wasOpen;
+    }));
+    document.querySelectorAll('.mac-dropdown button').forEach(item => item.addEventListener('click', () => {
+      closeMenus(); const action = item.dataset.action;
+      if (action === 'tour') openOnboarding();
+      else if (action === 'print') $('printBtn').click();
+      else if (action === 'reset') $('resetBtn').click();
+      else if (action === 'select-all') {
+        const field = lastFocusedField || document.querySelector('input:not([type="radio"]), textarea, select');
+        field?.focus();
+        if (field?.select) field.select();
+      }
+      else if (action === 'about') alert('Season Order Planner\n\nA planning worksheet for setting a season goal, comparing sales cases, and recording an order decision.');
+      else if (item.dataset.target) document.getElementById(item.dataset.target)?.scrollIntoView({behavior:'smooth',block:'start'});
+    }));
+    document.addEventListener('click', event => { if (!event.target.closest('.mac-menu')) closeMenus(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenus(); });
+    function renderOnboardingStep() {
+      const step = onboardingSteps[onboardingIndex];
+      onboardingTitle.textContent = step.title;
+      onboardingDescription.textContent = step.description;
+      onboardingArt.innerHTML = step.art;
+      onboardingStep.textContent = `Step ${onboardingIndex + 1} of ${onboardingSteps.length}`;
+      progressSteps.forEach((item, index) => {
+        if (index === onboardingIndex) item.setAttribute('aria-current', 'step');
+        else item.removeAttribute('aria-current');
+      });
+      $('backTour').disabled = onboardingIndex === 0;
+      $('nextTour').textContent = onboardingIndex === onboardingSteps.length - 1 ? 'Open planner' : 'Next';
+      onboardingArt.classList.remove('tour-refresh');
+      void onboardingArt.offsetWidth;
+      onboardingArt.classList.add('tour-refresh');
+      onboardingTitle.focus({ preventScroll: true });
+    }
+    function closeOnboarding() {
+      onboarding.hidden = true;
+      plannerLayout.inert = false;
+      plannerLayout.removeAttribute('aria-hidden');
+      topbar.inert = false;
+      topbar.removeAttribute('aria-hidden');
+      notice.inert = false;
+      notice.removeAttribute('aria-hidden');
+      try { localStorage.setItem(onboardingKey, 'complete'); } catch { /* The tour remains dismissible for this visit. */ }
+      if (focusBeforeOnboarding === document.body) $('incomeGoal').focus();
+      else if (focusBeforeOnboarding?.isConnected) focusBeforeOnboarding.focus();
+    }
+    function openOnboarding() {
+      focusBeforeOnboarding = document.activeElement;
+      onboardingIndex = 0;
+      plannerLayout.inert = true;
+      plannerLayout.setAttribute('aria-hidden', 'true');
+      topbar.inert = true;
+      topbar.setAttribute('aria-hidden', 'true');
+      notice.inert = true;
+      notice.setAttribute('aria-hidden', 'true');
+      onboarding.hidden = false;
+      renderOnboardingStep();
+    }
+    $('nextTour').addEventListener('click', () => {
+      if (onboardingIndex === onboardingSteps.length - 1) closeOnboarding();
+      else { onboardingIndex += 1; renderOnboardingStep(); }
+    });
+    $('backTour').addEventListener('click', () => {
+      if (onboardingIndex > 0) { onboardingIndex -= 1; renderOnboardingStep(); }
+    });
+    $('skipTour').addEventListener('click', closeOnboarding);
+    $('tourBtn').addEventListener('click', openOnboarding);
+    onboarding.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { event.preventDefault(); closeOnboarding(); return; }
+      if (event.key !== 'Tab') return;
+      const controls = [...onboarding.querySelectorAll('button:not(:disabled)')];
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === onboardingTitle)) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
+    try {
+      if (new URLSearchParams(window.location.search).has('tour') || localStorage.getItem(onboardingKey) !== 'complete') openOnboarding();
+    } catch {
+      openOnboarding();
+    }
   </script>
 </body>
 </html>
